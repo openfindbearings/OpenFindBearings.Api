@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.DTOs;
 using OpenFindBearings.Application.Extensions;
@@ -69,7 +69,7 @@ namespace OpenFindBearings.Application.Queries.MerchantBearings.GetMerchantBeari
 
             return new PagedResult<MerchantBearingDto>
             {
-                Items = sorted.Select(mb => mb.ToDto()).ToList(),
+                Items = sorted.Select(mb => mb.ToDto(request.IsAuthenticated)).ToList(),
                 TotalCount = result.TotalCount,
                 Page = result.Page,
                 PageSize = result.PageSize

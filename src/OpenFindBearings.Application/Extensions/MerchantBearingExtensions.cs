@@ -11,8 +11,13 @@ namespace OpenFindBearings.Application.Extensions
         ///   最终仅用于屏蔽联系方式，现已由"电话单轨"整体移除联系方式，故参数与方法一并删除）；
         ///   新增 BearingDataSource 下发，供前端对参数标注"仅供参考"。
         /// </summary>
-        public static MerchantBearingDto ToDto(this MerchantBearing mb)
+        /// <param name="isAuthenticated">
+        /// 查看者是否已登录（2026-11-29 修复）：此前硬编码 IsPriceVisible(true)，商家设置的
+        /// 「仅登录可见」价格对匿名用户同样下发；现按真实登录态计算，不可见时价格文本与数值置空。
+        /// </param>
+        public static MerchantBearingDto ToDto(this MerchantBearing mb, bool isAuthenticated = false)
         {
+            var priceVisible = mb.IsPriceVisible(isAuthenticated);
             return new MerchantBearingDto
             {
                 Id = mb.Id,
@@ -20,7 +25,7 @@ namespace OpenFindBearings.Application.Extensions
                 MerchantName = mb.Merchant?.Name,
                 MerchantGrade = mb.Merchant?.Grade.ToString(),
                 MerchantCity = mb.Merchant?.Contact?.City,
-                IsPriceVisible = mb.IsPriceVisible(true),
+                IsPriceVisible = priceVisible,
 
                 // 轴承参数来源（可信标注数据源）：Internet/OcrExtract/SeedData=仅供参考
                 BearingDataSource = mb.Bearing?.DataSource?.SourceType.ToString(),
@@ -44,9 +49,10 @@ namespace OpenFindBearings.Application.Extensions
                 CoverImageUrl = mb.CoverImageUrl
                     ?? mb.Bearing?.Image3DUrl
                     ?? mb.Bearing?.Image2DUrl,
-                PriceDescription = mb.PriceDescription,
+                // 价格按可见性下发：商家选「仅登录可见」时匿名用户拿不到文本与数值
                 PriceVisibility = mb.PriceVisibility,
-                NumericPrice = mb.NumericPrice,
+                PriceDescription = priceVisible ? mb.PriceDescription : null,
+                NumericPrice = priceVisible ? mb.NumericPrice : null,
                 StockDescription = mb.StockDescription,
                 MinOrderDescription = mb.MinOrderDescription,
                 Remarks = mb.Remarks,

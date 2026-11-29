@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Domain.Repositories;
 
@@ -25,7 +25,7 @@ namespace OpenFindBearings.Application.Queries.Permissions.CheckUserPermission
             _logger.LogDebug("检查用户权限: UserId={UserId}, Permission={PermissionName}",
                 request.UserId, request.PermissionName);
 
-            var user = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
+            var user = await _userRepository.GetByIdWithPermissionsAsync(request.UserId, cancellationToken);
             if (user == null)
             {
                 return false;

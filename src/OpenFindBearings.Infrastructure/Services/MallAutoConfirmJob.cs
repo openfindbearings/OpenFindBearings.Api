@@ -47,7 +47,16 @@ namespace OpenFindBearings.Infrastructure.Services
                     // 单轮失败不终止循环（DB/Identity 瞬时故障下轮重试）
                     _logger.LogError(ex, "礼品自动确认收货 Job 执行失败");
                 }
-                await Task.Delay(ScanInterval, stoppingToken);
+                // 改动说明（2026-11-29 修复）：停机时 Delay 抛 TaskCanceledException 会逃出 ExecuteAsync，
+                // 被宿主记成后台服务异常；这里捕获取消并按正常退出处理
+                try
+                {
+                    await Task.Delay(ScanInterval, stoppingToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    break;
+                }
             }
         }
 

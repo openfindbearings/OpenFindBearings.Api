@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.DTOs;
 using OpenFindBearings.Application.Extensions;
@@ -33,7 +33,7 @@ namespace OpenFindBearings.Application.Queries.MerchantBearings.GetMerchantBeari
                 return null;
             }
 
-            return merchantBearing.ToDto();
+            return merchantBearing.ToDto(request.IsAuthenticated);
         }
     }
 }

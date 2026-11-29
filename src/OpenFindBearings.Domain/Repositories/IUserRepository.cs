@@ -1,4 +1,4 @@
-﻿using OpenFindBearings.Domain.Aggregates;
+using OpenFindBearings.Domain.Aggregates;
 using OpenFindBearings.Domain.Specifications;
 
 namespace OpenFindBearings.Domain.Repositories
@@ -12,6 +12,13 @@ namespace OpenFindBearings.Domain.Repositories
         /// 根据ID获取用户
         /// </summary>
         Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// 按 Id 取用户并预加载「角色 → 角色权限 → 权限」三级导航（2026-11-29 修复）。
+    /// 权限判定的两个 handler 原先复用 GetByIdAsync（只 Include 到 Role），RolePermissions 因未启用
+    /// 延迟加载恒为空集合，非 Admin 角色的权限判定永远为 false；权限类查询必须走本方法。
+    /// </summary>
+    Task<User?> GetByIdWithPermissionsAsync(Guid id, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 根据认证用户ID获取用户

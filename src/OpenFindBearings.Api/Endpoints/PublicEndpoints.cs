@@ -38,17 +38,20 @@ namespace OpenFindBearings.Api.Endpoints
             /// 获取登录方式说明
             /// 返回各种登录方式对应的 Token 端点参数，供前端参考
             /// </summary>
-            group.MapGet("/login-methods", async (HttpContext httpContext) =>
+            group.MapGet("/login-methods", async ([FromServices] IConfiguration configuration, HttpContext httpContext) =>
             {
+                // 改动说明（2026-11-29 修复）：返回的 forgotPassword/resetPassword/register/sendSms 属于 Identity 服务，
+                // 原实现给的是本 API 的相对路径，前端据此直连必然 404；改为按 Authentication:Authority 拼绝对地址
+                var authority = (configuration["Authentication:Authority"] ?? "https://localhost:7201").TrimEnd('/');
                 return ApiResponseHelper.Ok(new
                 {
                     tokenEndpoint = "/connect/token",
                     logoutEndpoint = "/connect/logout",
-                    forgotPasswordEndpoint = "/api/users/forgot-password",
-                    resetPasswordEndpoint = "/api/users/reset-password",
-                    changePasswordEndpoint = "/api/users/change-password",
-                    sendSmsEndpoint = "/api/sms/send",
-                    registerEndpoint = "/api/users/register",
+                    forgotPasswordEndpoint = $"{authority}/api/users/forgot-password",
+                    resetPasswordEndpoint = $"{authority}/api/users/reset-password",
+                    changePasswordEndpoint = $"{authority}/api/users/change-password",
+                    sendSmsEndpoint = $"{authority}/api/sms/send",
+                    registerEndpoint = $"{authority}/api/users/register",
                     methods = new[]
                     {
                         new { name = "用户名+密码", grantType = "password", parameters = new[] { "username", "password" } },
@@ -144,7 +147,7 @@ namespace OpenFindBearings.Api.Endpoints
                 IMediator mediator,
                 HttpContext httpContext) =>
             {
-                var detail = await mediator.Send(new GetMallItemQuery(id));
+                var detail = await mediator.Send(new GetMallItemQuery(id, IsAuthenticated: httpContext.User?.Identity?.IsAuthenticated == true));
                 if (detail is null)
                 {
                     return Results.NotFound(new { message = "商品不存在或已下架" });
@@ -341,18 +344,8 @@ namespace OpenFindBearings.Api.Endpoints
                 if (result == null)
                     return ApiResponseHelper.NotFound("商家不存在", httpContext);
 
-                var userId = httpContext.GetUserId();
-                if (userId.HasValue)
-                {
-                    var followQuery = new CheckMerchantFollowQuery
-                    {
-                        UserId = userId.Value,
-                        MerchantId = id
-                    };
-                    var isFollowed = await mediator.Send(followQuery);
-                    // result.IsFollowed = isFollowed;
-                }
-
+                // 改动说明（2026-11-29 修复）：关注状态改由 GetMerchantQueryHandler 直接写入 dto.IsFollowed，
+                // 端点不再重复查询后丢弃（此前这段是空转，详情页关注状态恒为 false）
                 return ApiResponseHelper.Ok(result, httpContext: httpContext);
             })
             .WithName("GetMerchantById")

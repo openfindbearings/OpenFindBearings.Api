@@ -29,7 +29,7 @@ namespace OpenFindBearings.Application.Queries.MerchantBearings.GetMallItem
 
             var merchant = item.Merchant;
             return new MallItemDetailDto(
-                item.ToDto(),
+                item.ToDto(request.IsAuthenticated),
                 new MallItemMerchantDto(
                     merchant.Id,
                     merchant.Name,

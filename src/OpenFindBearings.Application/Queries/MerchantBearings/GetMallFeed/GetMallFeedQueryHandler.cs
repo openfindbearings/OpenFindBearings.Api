@@ -59,7 +59,7 @@ namespace OpenFindBearings.Application.Queries.MerchantBearings.GetMallFeed
 
             return new PagedResult<MerchantBearingDto>
             {
-                Items = result.Items.Select(mb => mb.ToDto()).ToList(),
+                Items = result.Items.Select(mb => mb.ToDto(request.IsAuthenticated == true)).ToList(),
                 TotalCount = result.TotalCount,
                 Page = result.Page,
                 PageSize = result.PageSize
