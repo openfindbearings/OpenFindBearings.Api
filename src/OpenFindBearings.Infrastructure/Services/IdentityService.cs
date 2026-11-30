@@ -24,6 +24,18 @@ namespace OpenFindBearings.Infrastructure.Services
         private DateTimeOffset _serviceTokenExpiresAt = DateTimeOffset.MinValue;
         private readonly SemaphoreSlim _serviceTokenLock = new(1, 1);
 
+        /// <summary>
+        /// 服务间调用 Identity 的基础地址（改动说明 2026-11-30）：identity 的 ingress 已对 /api/* 返回 403，
+        /// 服务间请求必须走集群内地址（Identity:BaseUrl，生产 http://findbearings-identity:80）；
+        /// 未配置时回退 Authentication:Authority，兼容本地调试。
+        /// </summary>
+        private readonly string _identityBaseUrl;
+
+        /// <summary>
+        /// 对外可访问的认证中心地址（发给用户点开的邀请链接用，必须是公网地址，不能是集群内地址）
+        /// </summary>
+        private readonly string _publicAuthority;
+
         public IdentityService(
             HttpClient httpClient,
             IStaffInvitationRepository invitationRepository,
@@ -40,6 +52,11 @@ namespace OpenFindBearings.Infrastructure.Services
                 PropertyNameCaseInsensitive = true,
                 PropertyNamingPolicy = JsonNamingPolicy.CamelCase
             };
+
+            // 改动说明（2026-11-30）：区分"服务间调用地址"与"对外链接地址"——
+            // /api/users/* 走集群内 Identity:BaseUrl，inviteUrl 等给用户点的链接仍用公网 Authority
+            _publicAuthority = (_configuration["Authentication:Authority"] ?? "https://localhost:7201").TrimEnd('/');
+            _identityBaseUrl = (_configuration["Identity:BaseUrl"] ?? _publicAuthority).TrimEnd('/');
         }
 
         #region 服务间令牌（2026-11-30 B）
@@ -67,7 +84,7 @@ namespace OpenFindBearings.Infrastructure.Services
                     return null;
                 }
 
-                var authority = _configuration["Authentication:Authority"] ?? "https://localhost:7201";
+                var authority = _identityBaseUrl;
                 using var request = new HttpRequestMessage(HttpMethod.Post, $"{authority}/connect/token")
                 {
                     Content = new FormUrlEncodedContent(new Dictionary<string, string>
@@ -131,7 +148,7 @@ namespace OpenFindBearings.Infrastructure.Services
             try
             {
                 var response = await GetWithAuthAsync(
-                    $"{ _configuration["Authentication:Authority"] ?? "https://localhost:7201" }/api/users/by-email?email={Uri.EscapeDataString(email)}",
+                    $"{_identityBaseUrl}/api/users/by-email?email={Uri.EscapeDataString(email)}",
                     cancellationToken);
 
                 if (!response.IsSuccessStatusCode) return null;
@@ -151,7 +168,7 @@ namespace OpenFindBearings.Infrastructure.Services
             try
             {
                 var response = await GetWithAuthAsync(
-                    $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}/api/users/by-phone?phone={Uri.EscapeDataString(phone)}",
+                    $"{_identityBaseUrl}/api/users/by-phone?phone={Uri.EscapeDataString(phone)}",
                     cancellationToken);
 
                 if (!response.IsSuccessStatusCode) return null;
@@ -171,7 +188,7 @@ namespace OpenFindBearings.Infrastructure.Services
             try
             {
                 var response = await GetWithAuthAsync(
-                    $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}/api/users/{sub}",
+                    $"{_identityBaseUrl}/api/users/{sub}",
                     cancellationToken);
 
                 if (!response.IsSuccessStatusCode) return null;
@@ -214,7 +231,7 @@ namespace OpenFindBearings.Infrastructure.Services
             string invitationCode,
             CancellationToken cancellationToken = default)
         {
-            var inviteUrl = $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}/register?code={invitationCode}&type=staff";
+            var inviteUrl = $"{_publicAuthority}/register?code={invitationCode}&type=staff";
             _logger.LogInformation("发送邮件邀请: {Email}, 邀请链接: {InviteUrl}", email, inviteUrl);
             await Task.CompletedTask;
         }
@@ -225,7 +242,7 @@ namespace OpenFindBearings.Infrastructure.Services
             string invitationCode,
             CancellationToken cancellationToken = default)
         {
-            var inviteUrl = $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}/register?code={invitationCode}&type=staff";
+            var inviteUrl = $"{_publicAuthority}/register?code={invitationCode}&type=staff";
             _logger.LogInformation("发送短信邀请: {Phone}, 邀请链接: {InviteUrl}", phone, inviteUrl);
             await Task.CompletedTask;
         }
@@ -288,7 +305,7 @@ namespace OpenFindBearings.Infrastructure.Services
 
                 // 改动说明（2026-11-30 B）：/api/users/* 需服务令牌；对其他路径带上无副作用
                 using var request = new HttpRequestMessage(HttpMethod.Post,
-                    $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}{path}")
+                    $"{_identityBaseUrl}{path}")
                 {
                     Content = content
                 };

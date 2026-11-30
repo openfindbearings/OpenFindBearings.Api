@@ -148,7 +148,11 @@ namespace OpenFindBearings.Infrastructure
             services.AddSingleton<ICacheService, CacheService>();
 
             // ============ 4. 注册认证服务客户端 ============
-            var identityBaseUrl = configuration["Authentication:Authority"] ?? "https://localhost:7201";
+            // 改动说明（2026-11-30）：服务间调用 Identity 走 Identity:BaseUrl（生产为集群内地址），
+            // 因为 identity ingress 已对 /api/* 返回 403；未配置时回退公网 Authority 兼容本地调试
+            var identityBaseUrl = configuration["Identity:BaseUrl"]
+                ?? configuration["Authentication:Authority"]
+                ?? "https://localhost:7201";
 
             services.AddHttpClient<IIdentityService, IdentityService>(client =>
             {

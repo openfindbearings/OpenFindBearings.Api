@@ -6,11 +6,13 @@ namespace OpenFindBearings.Application.Behaviors
     /// <summary>
     /// 验证行为类
     /// 用于在 MediatR 管道中自动执行验证
+    /// 改动说明（2026-11-30）：MediatR 14 中 void 命令（IRequest）不实现 IRequest&lt;TResponse&gt;，
+    /// 原约束会使本行为对无返回命令整体跳过（校验从未执行）；与 MediatR 接口一致放宽为 notnull。
     /// </summary>
     /// <typeparam name="TRequest">请求类型</typeparam>
     /// <typeparam name="TResponse">响应类型</typeparam>
     public class ValidationBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-        where TRequest : IRequest<TResponse>
+        where TRequest : notnull
     {
         private readonly IEnumerable<IValidator<TRequest>> _validators;
 

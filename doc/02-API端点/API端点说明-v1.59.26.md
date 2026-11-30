@@ -1,6 +1,6 @@
 # API 端点说明文档
 
-**版本：** v1.59.25
+**版本：** v1.59.26
 **日期：** 2026-11-29
 **上一版：** v1.59.23
 **状态：** 与代码同步
@@ -138,6 +138,22 @@
 
 
 ---
+
+## v1.59.26（2026-11-30）：服务间 Identity 地址与命令校验恢复
+
+**服务间调用改走集群内地址（部署阻断修复）**：Identity 的 ingress 已对 `/api/*` 返回 403，
+而 `IdentityService` 原先用 `Authentication:Authority`（公网）拼 `/api/users/*` 与 `/connect/token`，
+发布后注册、邀请/添加商家成员、注销账号会全部失败。新增配置 `Identity:BaseUrl`
+（生产 `http://findbearings-identity:80`），服务间请求优先用它，未配置才回退 `Authentication:Authority`；
+发给用户点开的邀请链接仍使用公网 `Authentication:Authority`。
+
+**命令校验恢复执行**：`ValidationBehavior` 与 `UnitOfWorkBehavior` 同样是
+`where TRequest : IRequest<TResponse>` 约束，MediatR 14 下对 void 命令整体跳过。
+两条约束一并放宽为 `notnull` 后，删除/修改轴承、更新系统配置的 FluentValidation 规则真正生效：
+非法限流值（0）、非法布尔（maybe）、非法精度（ZZ）返回 400 并带字段原因，合法值正常保存。
+
+**发布前置**：Identity 的手机号归一 + 唯一索引迁移要求线上无重复手机号（含裸号与 +86 并存），
+部署顺序与回滚口径见 `FindBearings.Infra/runbooks/2026-11-30-发布单-Identity鉴权与API写入修复.md`。
 
 ## v1.59.25（2026-11-30）：工作单元行为约束修复（无返回命令此前不落库）
 
