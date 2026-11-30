@@ -1,4 +1,4 @@
-﻿using FluentValidation;
+using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -67,11 +67,13 @@ namespace OpenFindBearings.Api.Middleware
                     problemDetails.Detail = invalidOperation.Message;
                     break;
 
-                case UnauthorizedAccessException:
-                    response.StatusCode = StatusCodes.Status401Unauthorized;
-                    problemDetails.Title = "未授权";
-                    problemDetails.Status = StatusCodes.Status401Unauthorized;
-                    problemDetails.Detail = "请先登录";
+                // 改动说明（2026-11-29 修复）：业务用 UnauthorizedAccessException 表达「越权」，
+                // 原先一律回 401「请先登录」，已登录用户被误导且前端无法跳转；越权应为 403 并透出原因
+                case UnauthorizedAccessException unauthorized:
+                    response.StatusCode = StatusCodes.Status403Forbidden;
+                    problemDetails.Title = "无权限操作";
+                    problemDetails.Status = StatusCodes.Status403Forbidden;
+                    problemDetails.Detail = string.IsNullOrWhiteSpace(unauthorized.Message) ? "当前账号无权执行该操作" : unauthorized.Message;
                     break;
 
                 // 真人自助新建撞名但对方商户仍可认领：返回 409 + 结构化 code/existingMerchantId/existingName，

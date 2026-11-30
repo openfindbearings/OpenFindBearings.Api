@@ -90,8 +90,8 @@ if (status.HasValue)
                     ? query.OrderByDescending(d => d.CreatedAt)
                     : query.OrderBy(d => d.CreatedAt));
             var items = await ordered
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+                .Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100))
+                .Take(Math.Clamp(pageSize, 1, 100))
                 .ToListAsync(cancellationToken);
             return (items, total);
         }
@@ -292,8 +292,8 @@ if (status.HasValue)
             var total = await query.CountAsync(cancellationToken);
             var items = await query
                 .OrderByDescending(r => r.FeedbackAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+                .Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100))
+                .Take(Math.Clamp(pageSize, 1, 100))
                 .ToListAsync(cancellationToken);
             return (items, total);
         }

@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Services;
 using OpenFindBearings.Application.Shared.Interfaces;
@@ -22,6 +23,7 @@ namespace OpenFindBearings.Infrastructure.Services
         private readonly IUserRepository _userRepository;
         private readonly IConfiguration _configuration;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IServiceScopeFactory _scopeFactory;
 
         public NotificationService(
             ILogger<NotificationService> logger,
@@ -29,7 +31,8 @@ namespace OpenFindBearings.Infrastructure.Services
             IUserPreferenceRepository preferenceRepository,
             IUserRepository userRepository,
             IConfiguration configuration,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            IServiceScopeFactory scopeFactory)
         {
             _logger = logger;
             _notificationRepository = notificationRepository;
@@ -37,6 +40,7 @@ namespace OpenFindBearings.Infrastructure.Services
             _userRepository = userRepository;
             _configuration = configuration;
             _unitOfWork = unitOfWork;
+            _scopeFactory = scopeFactory;
         }
 
         public async Task SendToAdminsAsync(string title, string message, CancellationToken cancellationToken = default)
@@ -61,9 +65,15 @@ namespace OpenFindBearings.Infrastructure.Services
         {
             try
             {
-                await _notificationRepository.AddAsync(
+                // 改动说明（2026-11-29 修复）：原实现复用调用方同一个 DbContext 并 SaveChanges，
+                // 会把该上下文里其它待提交业务实体一并 flush（失败时被 catch-all 吞成一条 Warning）。
+                // 改为独立 scope 落库，通知失败与业务写入互不影响
+                using var scope = _scopeFactory.CreateScope();
+                var notificationRepository = scope.ServiceProvider.GetRequiredService<INotificationRepository>();
+                var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+                await notificationRepository.AddAsync(
                     new Notification(userId, type, title, body, bizType, bizId), cancellationToken);
-                await _unitOfWork.SaveChangesAsync(cancellationToken);
+                await unitOfWork.SaveChangesAsync(cancellationToken);
                 _logger.LogInformation("站内信已送达: UserId={UserId}, Type={Type}, Title={Title}", userId, type, title);
             }
             catch (Exception ex)

@@ -38,23 +38,21 @@ namespace OpenFindBearings.Api.Endpoints
             /// 获取登录方式说明
             /// 返回各种登录方式对应的 Token 端点参数，供前端参考
             /// </summary>
-            group.MapGet("/login-methods", async (HttpContext httpContext) =>
+            group.MapGet("/login-methods", async ([FromServices] IConfiguration configuration, HttpContext httpContext) =>
             {
+                // 改动说明（2026-11-29 修复 / 2026-11-30 清理）：只保留 Identity 真实存在的端点。
+                // forgotPassword/resetPassword/register/change-password 在认证服务并无实现（此前一直 404），
+                // 一并从说明中移除；短信端点为 /api/sms/send-code，grantType 为 sms。
+                var authority = (configuration["Authentication:Authority"] ?? "https://localhost:7201").TrimEnd('/');
                 return ApiResponseHelper.Ok(new
                 {
                     tokenEndpoint = "/connect/token",
                     logoutEndpoint = "/connect/logout",
-                    forgotPasswordEndpoint = "/api/users/forgot-password",
-                    resetPasswordEndpoint = "/api/users/reset-password",
-                    changePasswordEndpoint = "/api/users/change-password",
-                    sendSmsEndpoint = "/api/sms/send",
-                    registerEndpoint = "/api/users/register",
+                    sendSmsEndpoint = $"{authority}/api/sms/send-code",
                     methods = new[]
                     {
                         new { name = "用户名+密码", grantType = "password", parameters = new[] { "username", "password" } },
-                        new { name = "手机号+密码", grantType = "password", parameters = new[] { "username (手机号)", "password" } },
-                        new { name = "手机号+验证码", grantType = "phone_code", parameters = new[] { "phone_number", "code" } },
-                        new { name = "微信登录", grantType = "wechat", parameters = new[] { "code" } },
+                        new { name = "手机号+验证码", grantType = "sms", parameters = new[] { "phone", "code" } },
                         new { name = "刷新令牌", grantType = "refresh_token", parameters = new[] { "refresh_token" } }
                     }
                 }, httpContext: httpContext);
@@ -144,7 +142,7 @@ namespace OpenFindBearings.Api.Endpoints
                 IMediator mediator,
                 HttpContext httpContext) =>
             {
-                var detail = await mediator.Send(new GetMallItemQuery(id));
+                var detail = await mediator.Send(new GetMallItemQuery(id, IsAuthenticated: httpContext.User?.Identity?.IsAuthenticated == true));
                 if (detail is null)
                 {
                     return Results.NotFound(new { message = "商品不存在或已下架" });
@@ -341,18 +339,8 @@ namespace OpenFindBearings.Api.Endpoints
                 if (result == null)
                     return ApiResponseHelper.NotFound("商家不存在", httpContext);
 
-                var userId = httpContext.GetUserId();
-                if (userId.HasValue)
-                {
-                    var followQuery = new CheckMerchantFollowQuery
-                    {
-                        UserId = userId.Value,
-                        MerchantId = id
-                    };
-                    var isFollowed = await mediator.Send(followQuery);
-                    // result.IsFollowed = isFollowed;
-                }
-
+                // 改动说明（2026-11-29 修复）：关注状态改由 GetMerchantQueryHandler 直接写入 dto.IsFollowed，
+                // 端点不再重复查询后丢弃（此前这段是空转，详情页关注状态恒为 false）
                 return ApiResponseHelper.Ok(result, httpContext: httpContext);
             })
             .WithName("GetMerchantById")

@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using OpenFindBearings.Api.Helpers;
@@ -157,12 +157,18 @@ namespace OpenFindBearings.Api.Endpoints
             IFormFile file,
             [FromForm] int type,
             [FromServices] ICurrentUserService currentUser,
+            [FromServices] IPermissionService permissionService,
             [FromServices] IMediator mediator,
             [FromServices] IObjectStorageService storage,
             HttpContext httpContext) =>
             {
                 if (!currentUser.UserId.HasValue)
                     return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                // 改动说明（2026-11-29 修复）：证照上传缺管理员校验，普通员工可把材料塞进审核队列；
+                //   与同文件 profile/logo/staff 端点口径对齐
+                if (!await permissionService.IsMerchantAdmin())
+                    return ApiResponseHelper.Forbidden("需要商家管理员权限", httpContext);
 
                 if (file == null || file.Length == 0)
                     return ApiResponseHelper.BadRequest("请上传文件", httpContext: httpContext);

@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Repositories;
 using OpenFindBearings.Infrastructure.Persistence.Data;
@@ -29,8 +29,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
                 .Include(uf => uf.Merchant)
                 .Where(uf => uf.UserId == userId)
                 .OrderByDescending(uf => uf.CreatedAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+                .Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100))
+                .Take(Math.Clamp(pageSize, 1, 100))
                 .ToListAsync(cancellationToken);
         }
 

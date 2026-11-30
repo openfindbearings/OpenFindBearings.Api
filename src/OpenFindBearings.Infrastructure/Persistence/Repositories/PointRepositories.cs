@@ -113,7 +113,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
                 .Where(t => t.UserId == userId)
                 .OrderByDescending(t => t.CreatedAt);
             var total = await query.CountAsync(cancellationToken);
-            var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+            var items = await query.Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100)).Take(Math.Clamp(pageSize, 1, 100)).ToListAsync(cancellationToken);
             return (items, total);
         }
 

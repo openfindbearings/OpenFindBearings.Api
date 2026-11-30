@@ -187,8 +187,12 @@ namespace OpenFindBearings.Api.Endpoints
                 if (!currentUser.UserId.HasValue)
                     return ApiResponseHelper.Unauthorized(httpContext: httpContext);
 
+                // 改动说明（2026-11-29 修复）：查询用钳制后的值，回传也必须用同一个值，
+                // 否则 pageSize=-1/1000 时响应体与实际条数不符（page 为负还会直接 500）
+                var safePage = page < 1 ? 1 : page;
+                var safePageSize = pageSize < 1 ? 20 : (pageSize > 100 ? 100 : pageSize);
                 var (items, total) = await transactionRepository.GetByUserAsync(
-                    currentUser.UserId.Value, page, Math.Min(pageSize, 100));
+                    currentUser.UserId.Value, safePage, safePageSize);
                 return ApiResponseHelper.Paged(items.Select(t => new
                 {
                     id = t.Id,
@@ -198,7 +202,7 @@ namespace OpenFindBearings.Api.Endpoints
                     balanceAfter = t.BalanceAfter,
                     remark = t.Remark,
                     createdAt = t.CreatedAt
-                }).ToList(), total, page, pageSize, httpContext: httpContext);
+                }).ToList(), total, safePage, safePageSize, httpContext: httpContext);
             })
             .WithName("GetPointTransactions")
             .WithSummary("积分流水")

@@ -48,7 +48,16 @@ namespace OpenFindBearings.Infrastructure.Services
                 }
                 try
                 {
-                    await Task.Delay(ScanInterval, stoppingToken);
+                    // 改动说明（2026-11-29 修复）：停机时 Delay 抛 TaskCanceledException 会逃出 ExecuteAsync，
+                    // 被宿主记成后台服务异常；这里捕获取消并按正常退出处理
+                    try
+                    {
+                        await Task.Delay(ScanInterval, stoppingToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        break;
+                    }
                 }
                 catch (OperationCanceledException)
                 {

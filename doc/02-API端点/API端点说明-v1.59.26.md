@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.23
-**日期：** 2026-11-27
-**上一版：** v1.59.22
+**版本：** v1.59.26
+**日期：** 2026-11-29
+**上一版：** v1.59.23
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -139,11 +139,40 @@
 
 ---
 
+## v1.59.26（2026-11-30）：服务间 Identity 地址与命令校验恢复
+
+**服务间调用改走集群内地址（部署阻断修复）**：Identity 的 ingress 已对 `/api/*` 返回 403，
+而 `IdentityService` 原先用 `Authentication:Authority`（公网）拼 `/api/users/*` 与 `/connect/token`，
+发布后注册、邀请/添加商家成员、注销账号会全部失败。新增配置 `Identity:BaseUrl`
+（生产 `http://findbearings-identity:80`），服务间请求优先用它，未配置才回退 `Authentication:Authority`；
+发给用户点开的邀请链接仍使用公网 `Authentication:Authority`。
+
+**命令校验恢复执行**：`ValidationBehavior` 与 `UnitOfWorkBehavior` 同样是
+`where TRequest : IRequest<TResponse>` 约束，MediatR 14 下对 void 命令整体跳过。
+两条约束一并放宽为 `notnull` 后，删除/修改轴承、更新系统配置的 FluentValidation 规则真正生效：
+非法限流值（0）、非法布尔（maybe）、非法精度（ZZ）返回 400 并带字段原因，合法值正常保存。
+
+**发布前置**：Identity 的手机号归一 + 唯一索引迁移要求线上无重复手机号（含裸号与 +86 并存），
+部署顺序与回滚口径见 `FindBearings.Infra/runbooks/2026-11-30-发布单-Identity鉴权与API写入修复.md`。
+
+## v1.59.25（2026-11-30）：工作单元行为约束修复（无返回命令此前不落库）
+
+**问题**：`UnitOfWorkBehavior` 的泛型约束为 `where TRequest : IRequest<TResponse>`。MediatR 14 中无返回值的 `IRequest` 命令不实现 `IRequest<Unit>`，导致该管道行为对这类命令**整体不注册**——
+命令处理器执行成功、接口返回 200，但 `SaveChanges` 从未调用，更新/删除/审核全部落到"内存里改了、数据库没改"。
+
+**表现**：轴承软删除后仍为 `IsActive=true`、彻底删除报"请先软删除"；编辑描述/商家信息保存后不生效；其他返回 `void` 的命令同理。
+返回值的命令（如 `CreateBearingCommand` 返回 `Guid`）不受影响，所以问题长期被掩盖。
+
+**修复**：约束放宽为 `where TRequest : notnull`（与 MediatR 的 `IPipelineBehavior` 接口一致），所有命令重新进入事务与 SaveChanges。
+
+**验证**：软删 → `UPDATE "Bearings" SET "IsActive"=false` 且表内为 false；恢复 → true；改描述 → 新值；彻底删除 → 行删除。
+
 ## 变更记录
 | v1.39.0 | 2026-09-26 | 权限目录重排端点侧改键（端点数量不变 167）：品牌端点组 bearing.*→brand.view/create/edit/delete、类型端点组→type.*、points rules→points.manage、按-auth 角色读/assign/移除与 provision→user.assign（Admin 专属防提权）、批量角色映射→user.view；键目录全表见 04-用户角色权限设计 v1.7.0 |
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.24 | 2026-11-29 | **运行期缺陷修复（无新增端点）**：权限判定补 RolePermissions 预加载、401/403 回带 message、越权改 403、价格按 PriceVisibility 对匿名隐藏、商家详情 isFollowed 落值、仓储分页钳制、ICommand 事务化、证照上传补管理员校验、login-methods 返回 Identity 绝对地址、后台 Job 取消处理 |
 | v1.59.23 | 2026-11-27 | 新增 `GET /api/achievements/merchant-wall?merchantId=`（商家维度全目录+本店进度，仅本店在职成员；商家勋章页 N/M 与未解锁项数据源）；`/api/merchants/{id}/achievements` 说明补「仅已解锁」。顺带清掉 `merchant_verified` 的重复称号（认证只由 IsVerified 表达） |
 | v1.59.12 | 2026-11-06 | **商品批量维护（+1 端点）**：新增 `POST /api/merchant/bearings/batch`（上架/下架/补货/按百分比改价/删除，单次 ≤100 件，逐件返回成功或跳过原因）；批量改价只处理可解析为价格的文本（带 `¥`/`￥`/`元`/`块` 或纯数字），`电议`/`面议` 跳过；修复 `PUT /api/merchant/bearings/{id}` 改价后数值价不重算；删除已下线端点与外部导入流程的陈旧描述 |
 | v1.59.10 | 2026-11-04 | **管理端商家认证筛选修正（无新端点）**：`GET /api/admin/merchants` 的 `verifiedOnly` 改双向过滤（`true` 仅已认证、`false` 仅未认证、不传不限）；原实现只在 `true` 时过滤，`false` 等于不过滤，导致 Admin「未认证」页签混入已认证商家 |

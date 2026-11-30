@@ -10,14 +10,21 @@ public class AuditLogMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<AuditLogMiddleware> _logger;
+    private readonly IServiceScopeFactory _scopeFactory;
 
-    public AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware> logger)
+    public AuditLogMiddleware(RequestDelegate next, ILogger<AuditLogMiddleware> logger, IServiceScopeFactory scopeFactory)
     {
         _next = next;
         _logger = logger;
+        _scopeFactory = scopeFactory;
     }
 
-    public async Task InvokeAsync(HttpContext context, IAuditLogRepository repository, ApplicationDbContext dbContext)
+    /// <summary>
+    /// 请求审计（2026-11-29 修复）：审计写入改用独立 scope 的 DbContext。
+    /// 原实现复用请求作用域同一个上下文，命令失败后 ChangeTracker 里的半成品会被这次
+    /// SaveChanges 一起提交；现在只写审计行，不碰业务实体。
+    /// </summary>
+    public async Task InvokeAsync(HttpContext context)
     {
         var method = context.Request.Method;
         var path = context.Request.Path.Value ?? "";
@@ -75,8 +82,11 @@ public class AuditLogMiddleware
                     statusCode: statusCode,
                     durationMs: sw.ElapsedMilliseconds);
 
-                await repository.AddAsync(log, context.RequestAborted);
-                await dbContext.SaveChangesAsync(context.RequestAborted);
+                using var scope = _scopeFactory.CreateScope();
+                var repository = scope.ServiceProvider.GetRequiredService<IAuditLogRepository>();
+                var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+                await repository.AddAsync(log, CancellationToken.None);
+                await dbContext.SaveChangesAsync(CancellationToken.None);
             }
             catch (Exception ex)
             {

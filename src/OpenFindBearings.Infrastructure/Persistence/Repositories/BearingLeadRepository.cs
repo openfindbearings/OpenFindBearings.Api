@@ -104,8 +104,8 @@ ON CONFLICT (""PartNumberKey"") DO UPDATE SET
             var items = await query
                 .OrderByDescending(l => l.OccurrenceCount)
                 .ThenByDescending(l => l.LastSeenAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+                .Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100))
+                .Take(Math.Clamp(pageSize, 1, 100))
                 .ToListAsync(cancellationToken);
 
             if (items.Count > 0)

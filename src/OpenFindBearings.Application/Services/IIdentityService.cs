@@ -1,4 +1,4 @@
-﻿namespace OpenFindBearings.Application.Services
+namespace OpenFindBearings.Application.Services
 {
     /// <summary>
     /// 认证服务客户端接口
@@ -70,31 +70,6 @@
         #region 账户管理
 
         /// <summary>
-        /// 注册新用户
-        /// </summary>
-        Task<IdentityRegisterResult> RegisterAsync(RegisterIdentityRequest request, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 发送短信验证码
-        /// </summary>
-        Task<bool> SendPhoneVerificationCodeAsync(string phoneNumber, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 发送密码重置验证码
-        /// </summary>
-        Task<bool> SendPasswordResetCodeAsync(string email, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 重置密码
-        /// </summary>
-        Task<bool> ResetPasswordAsync(string email, string code, string newPassword, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 修改密码
-        /// </summary>
-        Task<bool> ChangePasswordAsync(string authUserId, string currentPassword, string newPassword, CancellationToken cancellationToken = default);
-
-        /// <summary>
         /// 注销认证账户（v2.12.0）：Identity 软删除 + 全设备刷新令牌吊销
         /// </summary>
         Task<bool> DeactivateUserAsync(string authUserId, CancellationToken cancellationToken = default);
@@ -103,16 +78,6 @@
         /// 匿名化认证账户（v2.12.0，冷静期满）：清除手机号/邮箱/用户名 PII
         /// </summary>
         Task<bool> AnonymizeUserAsync(string authUserId, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 更新手机号
-        /// </summary>
-        Task<bool> UpdatePhoneAsync(string authUserId, string phoneNumber, string verificationCode, CancellationToken cancellationToken = default);
-
-        /// <summary>
-        /// 更新邮箱
-        /// </summary>
-        Task<bool> UpdateEmailAsync(string authUserId, string email, string verificationCode, CancellationToken cancellationToken = default);
 
         #endregion
     }
@@ -134,33 +99,6 @@
 
         public static InvitationResult Failed(string message) =>
             new() { IsSuccess = false, Message = message };
-    }
-
-    /// <summary>
-    /// 注册请求
-    /// </summary>
-    public class RegisterIdentityRequest
-    {
-        public string UserName { get; set; } = string.Empty;
-        public string Email { get; set; } = string.Empty;
-        public string? PhoneNumber { get; set; }
-        public string Password { get; set; } = string.Empty;
-    }
-
-    /// <summary>
-    /// 注册结果
-    /// </summary>
-    public class IdentityRegisterResult
-    {
-        public bool Success { get; set; }
-        public string? Message { get; set; }
-        public string? UserId { get; set; }
-
-        public static IdentityRegisterResult Succeeded(string userId) =>
-            new() { Success = true, UserId = userId };
-
-        public static IdentityRegisterResult Failed(string message) =>
-            new() { Success = false, Message = message };
     }
 
     /// <summary>

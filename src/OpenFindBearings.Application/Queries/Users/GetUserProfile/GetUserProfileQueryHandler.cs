@@ -42,7 +42,7 @@ namespace OpenFindBearings.Application.Queries.Queries
         {
             _logger.LogInformation("获取当前用户详细信息: UserId={UserId}", request.UserId);
 
-            var user = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
+            var user = await _userRepository.GetByIdWithPermissionsAsync(request.UserId, cancellationToken);
             if (user == null)
             {
                 _logger.LogWarning("用户不存在: UserId={UserId}", request.UserId);

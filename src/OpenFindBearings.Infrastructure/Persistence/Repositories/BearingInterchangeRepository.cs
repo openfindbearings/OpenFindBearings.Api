@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
@@ -124,8 +124,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
                 .Include(bi => bi.TargetBearing).ThenInclude(b => b!.Brand)
                 .Include(bi => bi.TargetBearing).ThenInclude(b => b!.BearingTypeNavigation)
                 .OrderByDescending(bi => bi.UpdatedAt)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
+                .Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100))
+                .Take(Math.Clamp(pageSize, 1, 100))
                 .ToListAsync(cancellationToken);
 
             return (items, total);

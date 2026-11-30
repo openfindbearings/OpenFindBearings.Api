@@ -5,6 +5,10 @@ metadata:
   namespace: openfindbearings
 data:
   Authentication__Authority: "https://<your-identity-domain>"
+  # 服务间调用 Identity（/api/users、/connect/token）走集群内地址：
+  # Identity 的 ingress 通常只对公网开放 /connect 与页面，/api/* 属于服务间接口。
+  # 留空则回退 Authentication__Authority。
+  Identity__BaseUrl: "http://<your-identity-service>:80"
   Authentication__Audience: "openfindbearings-api"
   Authentication__RequireHttpsMetadata: "true"
   CacheSettings__EnableRedis: "true"

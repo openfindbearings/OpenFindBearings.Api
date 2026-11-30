@@ -31,6 +31,19 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
+        /// <summary>
+        /// 带权限链的用户查询（2026-11-29 修复）：Include 到 Role.RolePermissions.Permission。
+        /// 项目未启用延迟加载，缺这一层会让 RolePermissions 恒为空，权限过滤器对所有非 Admin 角色失效。
+        /// </summary>
+        public async Task<User?> GetByIdWithPermissionsAsync(Guid id, CancellationToken cancellationToken = default)
+        {
+            return await _context.Users
+                .Include(u => u.UserRoles)
+                    .ThenInclude(ur => ur.Role)
+                        .ThenInclude(r => r.RolePermissions)
+                            .ThenInclude(rp => rp.Permission)
+                .FirstOrDefaultAsync(u => u.Id == id && u.IsActive, cancellationToken);
+        }
         public async Task<User?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return await _context.Users

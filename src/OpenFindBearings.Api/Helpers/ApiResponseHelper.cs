@@ -1,4 +1,4 @@
-﻿using OpenFindBearings.Api.Shared;
+using OpenFindBearings.Api.Shared;
 
 namespace OpenFindBearings.Api.Helpers
 {
@@ -83,7 +83,9 @@ namespace OpenFindBearings.Api.Helpers
                 Message = message ?? "未授权，请先登录",
                 TraceId = httpContext?.TraceIdentifier
             };
-            return TypedResults.Unauthorized();
+            // 改动说明（2026-11-29 修复）：此前构造了响应体却返回无 body 的 TypedResults.Unauthorized()，
+            // 全仓 60+ 处「请先登录」类提示文案到不了客户端，前端只能显示兜底文案
+            return TypedResults.Json(response, statusCode: 401);
         }
 
         /// <summary>
@@ -98,7 +100,8 @@ namespace OpenFindBearings.Api.Helpers
                 Message = message ?? "没有权限访问",
                 TraceId = httpContext?.TraceIdentifier
             };
-            return TypedResults.Forbid();
+            // 改动说明（2026-11-29 修复）：同上，403 的具体原因（如「需要商家管理员权限」）此前被丢弃
+            return TypedResults.Json(response, statusCode: 403);
         }
 
         /// <summary>

@@ -8,11 +8,12 @@ namespace OpenFindBearings.Api.Filters
     /// </summary>
     public class PermissionEndpointFilter : IEndpointFilter
     {
-        private readonly string _permissionName;
+        private readonly string[] _permissionNames;
 
-        public PermissionEndpointFilter(string permissionName)
+        /// <summary>构造：任一所列权限命中即通过（OR 语义）</summary>
+        public PermissionEndpointFilter(params string[] permissionNames)
         {
-            _permissionName = permissionName;
+            _permissionNames = permissionNames;
         }
 
         public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
@@ -26,7 +27,15 @@ namespace OpenFindBearings.Api.Filters
             }
 
             var permissionService = httpContext.RequestServices.GetRequiredService<IPermissionService>();
-            var hasPermission = await permissionService.HasPermissionAsync(_permissionName);
+            var hasPermission = false;
+            foreach (var name in _permissionNames)
+            {
+                if (await permissionService.HasPermissionAsync(name))
+                {
+                    hasPermission = true;
+                    break;
+                }
+            }
 
             if (!hasPermission)
             {
