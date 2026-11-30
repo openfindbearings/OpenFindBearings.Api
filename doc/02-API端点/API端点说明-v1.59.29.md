@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.28
+**版本：** v1.59.29
 **日期：** 2026-11-30
-**上一版：** v1.59.27
+**上一版：** v1.59.28
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -182,6 +182,7 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.29 | 2026-11-30 | **两处运行期缺陷**：① `GET /api/bearings/by-code/{partNumber}` 恒 404——处理器用 `ToDto() as BearingDetailDto` 取详情，但 `ToDto` 只构造基类 `BearingDto`，派生类转换恒失败，改为直接构造 `BearingDetailDto`；② 缺参/类型不符由框架抛 `BadHttpRequestException`，原落 500「服务器内部错误」，改为 400「请求参数错误」并透出缺失参数名 |
 | v1.59.28 | 2026-11-30 | **端到端回归修复（无新增端点）**：① 商户联系方式落库错位（ContactInfo 第 4 位是 qq，5 处位置传参致 Email←地址、Address 丢失），改命名参数并附存量回填 SQL；② 认领（claim）入驻无法审核——提交时置 Pending 走统一审核，撤回恢复 Active 回公海；③ 分页参数 `int page/pageSize` 改可空，缺参不再 500（claimable/gift-orders/feed/my-orders/会话/Admin 寻货）；④ `bool onlyOpen` 同改可空 |
 | v1.59.27 | 2026-11-30 | **后台账号开通口径调整**：新增系统配置 `Admin.InitialPasswordSuffix`（默认 `@123456`，分组 Admin），初始密码=用户名小写+后缀由 Admin 生成；Identity 建号/重置请求新增 `mustChangePassword`；删除 Identity `reset-to-default` 端点；API 侧无端点增删 |
 | v1.59.24 | 2026-11-29 | **运行期缺陷修复（无新增端点）**：权限判定补 RolePermissions 预加载、401/403 回带 message、越权改 403、价格按 PriceVisibility 对匿名隐藏、商家详情 isFollowed 落值、仓储分页钳制、ICommand 事务化、证照上传补管理员校验、login-methods 返回 Identity 绝对地址、后台 Job 取消处理 |
