@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Entities;
@@ -19,6 +19,11 @@ namespace OpenFindBearings.Infrastructure.Services
         private readonly ILogger<IdentityService> _logger;
         private readonly JsonSerializerOptions _jsonOptions;
 
+        // 改动说明（2026-11-30 B）：/api/users 改为服务间鉴权，缓存 client_credentials 令牌避免每次请求换票
+        private string? _serviceToken;
+        private DateTimeOffset _serviceTokenExpiresAt = DateTimeOffset.MinValue;
+        private readonly SemaphoreSlim _serviceTokenLock = new(1, 1);
+
         public IdentityService(
             HttpClient httpClient,
             IStaffInvitationRepository invitationRepository,
@@ -37,13 +42,95 @@ namespace OpenFindBearings.Infrastructure.Services
             };
         }
 
+        #region 服务间令牌（2026-11-30 B）
+
+        /// <summary>
+        /// 获取服务间访问令牌：client_credentials 换 api:internal 的短期令牌并缓存。
+        /// 未配置 Identity:ClientSecret 时返回 null（调用方按未授权处理）。
+        /// </summary>
+        private async Task<string?> GetServiceTokenAsync(CancellationToken cancellationToken)
+        {
+            if (!string.IsNullOrEmpty(_serviceToken) && DateTimeOffset.UtcNow < _serviceTokenExpiresAt)
+                return _serviceToken;
+
+            await _serviceTokenLock.WaitAsync(cancellationToken);
+            try
+            {
+                if (!string.IsNullOrEmpty(_serviceToken) && DateTimeOffset.UtcNow < _serviceTokenExpiresAt)
+                    return _serviceToken;
+
+                var clientId = _configuration["Identity:ClientId"] ?? "business-api-client";
+                var clientSecret = _configuration["Identity:ClientSecret"];
+                if (string.IsNullOrWhiteSpace(clientSecret))
+                {
+                    _logger.LogWarning("未配置 Identity:ClientSecret，/api/users 调用将被拒绝");
+                    return null;
+                }
+
+                var authority = _configuration["Authentication:Authority"] ?? "https://localhost:7201";
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"{authority}/connect/token")
+                {
+                    Content = new FormUrlEncodedContent(new Dictionary<string, string>
+                    {
+                        ["grant_type"] = "client_credentials",
+                        ["client_id"] = clientId,
+                        ["client_secret"] = clientSecret,
+                        ["scope"] = "api:internal",
+                        ["realm"] = "openfindbearings"
+                    })
+                };
+
+                using var response = await _httpClient.SendAsync(request, cancellationToken);
+                if (!response.IsSuccessStatusCode)
+                {
+                    _logger.LogWarning("服务间令牌获取失败: HTTP {Status}", (int)response.StatusCode);
+                    return null;
+                }
+
+                var json = await response.Content.ReadAsStringAsync(cancellationToken);
+                using var doc = JsonDocument.Parse(json);
+                if (!doc.RootElement.TryGetProperty("access_token", out var tokenElement))
+                    return null;
+
+                _serviceToken = tokenElement.GetString();
+                var expiresIn = doc.RootElement.TryGetProperty("expires_in", out var exp) ? exp.GetInt32() : 600;
+                // 提前 60 秒过期，避免边界上拿到刚失效的票
+                _serviceTokenExpiresAt = DateTimeOffset.UtcNow.AddSeconds(Math.Max(30, expiresIn - 60));
+                return _serviceToken;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "服务间令牌获取异常");
+                return null;
+            }
+            finally
+            {
+                _serviceTokenLock.Release();
+            }
+        }
+
+        /// <summary>带服务令牌的 GET 请求</summary>
+        private async Task<HttpResponseMessage> GetWithAuthAsync(string url, CancellationToken cancellationToken)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, url);
+            var token = await GetServiceTokenAsync(cancellationToken);
+            if (!string.IsNullOrEmpty(token))
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            using (request)
+            {
+                return await _httpClient.SendAsync(request, cancellationToken);
+            }
+        }
+
+        #endregion
+
         #region 用户查询
 
         public async Task<OidcUserInfo?> GetUserByEmailAsync(string email, CancellationToken cancellationToken = default)
         {
             try
             {
-                var response = await _httpClient.GetAsync(
+                var response = await GetWithAuthAsync(
                     $"{ _configuration["Authentication:Authority"] ?? "https://localhost:7201" }/api/users/by-email?email={Uri.EscapeDataString(email)}",
                     cancellationToken);
 
@@ -63,7 +150,7 @@ namespace OpenFindBearings.Infrastructure.Services
         {
             try
             {
-                var response = await _httpClient.GetAsync(
+                var response = await GetWithAuthAsync(
                     $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}/api/users/by-phone?phone={Uri.EscapeDataString(phone)}",
                     cancellationToken);
 
@@ -83,7 +170,7 @@ namespace OpenFindBearings.Infrastructure.Services
         {
             try
             {
-                var response = await _httpClient.GetAsync(
+                var response = await GetWithAuthAsync(
                     $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}/api/users/{sub}",
                     cancellationToken);
 
@@ -327,9 +414,16 @@ namespace OpenFindBearings.Infrastructure.Services
                     System.Text.Encoding.UTF8,
                     "application/json");
 
-                var response = await _httpClient.PostAsync(
-                    $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}{path}",
-                    content, cancellationToken);
+                // 改动说明（2026-11-30 B）：/api/users/* 需服务令牌；对其他路径带上无副作用
+                using var request = new HttpRequestMessage(HttpMethod.Post,
+                    $"{_configuration["Authentication:Authority"] ?? "https://localhost:7201"}{path}")
+                {
+                    Content = content
+                };
+                var token = await GetServiceTokenAsync(cancellationToken);
+                if (!string.IsNullOrEmpty(token))
+                    request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+                var response = await _httpClient.SendAsync(request, cancellationToken);
 
                 return response.IsSuccessStatusCode;
             }
