@@ -1,6 +1,6 @@
 # API 端点说明文档
 
-**版本：** v1.59.24
+**版本：** v1.59.25
 **日期：** 2026-11-29
 **上一版：** v1.59.23
 **状态：** 与代码同步
@@ -138,6 +138,18 @@
 
 
 ---
+
+## v1.59.25（2026-11-30）：工作单元行为约束修复（无返回命令此前不落库）
+
+**问题**：`UnitOfWorkBehavior` 的泛型约束为 `where TRequest : IRequest<TResponse>`。MediatR 14 中无返回值的 `IRequest` 命令不实现 `IRequest<Unit>`，导致该管道行为对这类命令**整体不注册**——
+命令处理器执行成功、接口返回 200，但 `SaveChanges` 从未调用，更新/删除/审核全部落到"内存里改了、数据库没改"。
+
+**表现**：轴承软删除后仍为 `IsActive=true`、彻底删除报"请先软删除"；编辑描述/商家信息保存后不生效；其他返回 `void` 的命令同理。
+返回值的命令（如 `CreateBearingCommand` 返回 `Guid`）不受影响，所以问题长期被掩盖。
+
+**修复**：约束放宽为 `where TRequest : notnull`（与 MediatR 的 `IPipelineBehavior` 接口一致），所有命令重新进入事务与 SaveChanges。
+
+**验证**：软删 → `UPDATE "Bearings" SET "IsActive"=false` 且表内为 false；恢复 → true；改描述 → 新值；彻底删除 → 行删除。
 
 ## 变更记录
 | v1.39.0 | 2026-09-26 | 权限目录重排端点侧改键（端点数量不变 167）：品牌端点组 bearing.*→brand.view/create/edit/delete、类型端点组→type.*、points rules→points.manage、按-auth 角色读/assign/移除与 provision→user.assign（Admin 专属防提权）、批量角色映射→user.view；键目录全表见 04-用户角色权限设计 v1.7.0 |

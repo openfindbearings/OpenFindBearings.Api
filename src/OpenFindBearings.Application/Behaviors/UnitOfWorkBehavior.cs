@@ -9,8 +9,11 @@ namespace OpenFindBearings.Application.Behaviors
     /// </summary>
     /// <typeparam name="TRequest">请求类型</typeparam>
     /// <typeparam name="TResponse">响应类型</typeparam>
+    // 改动说明（2026-11-30）：MediatR 14 的 void 请求（IRequest）不实现 IRequest<TResponse>，
+    // 原约束使本行为对 Delete/Update 等无返回命令被跳过（命令返回成功但未保存），
+    // 现放宽为与 MediatR 接口一致的 notnull。
     public class UnitOfWorkBehavior<TRequest, TResponse> : IPipelineBehavior<TRequest, TResponse>
-    where TRequest : IRequest<TResponse>
+    where TRequest : notnull
     {
         private readonly IUnitOfWork _unitOfWork;
         private readonly IMediator _mediator;
