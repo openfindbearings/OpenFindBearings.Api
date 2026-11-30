@@ -694,7 +694,8 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("AdminGetMerchantById")
             .WithSummary("获取商家详情")
             .WithDescription("按 ID 获取商家详细信息")
-            .RequirePermission("merchant.manage");
+            // 改动说明（2026-11-30）：审核员（merchant.verify）也需要读详情抽屉
+            .RequirePermission("merchant.manage", "merchant.verify");
 
             /// <summary>
             /// 人工调整商家卡级（v2.18.0 卡级重构）：申诉核实后的补偿/异常刷分核实后的降级，
@@ -754,7 +755,8 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("AdminCreateMerchant")
             .WithSummary("创建商家")
             .WithDescription("创建新商家")
-            .RequirePermission("merchant.manage");
+            // 改动说明（2026-11-30）：审核员（merchant.verify）也需要读详情抽屉
+            .RequirePermission("merchant.manage", "merchant.verify");
 
             /// <summary>
             /// 更新商家
@@ -772,7 +774,8 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("AdminUpdateMerchant")
             .WithSummary("更新商家")
             .WithDescription("更新商家信息")
-            .RequirePermission("merchant.manage");
+            // 改动说明（2026-11-30）：审核员（merchant.verify）也需要读详情抽屉
+            .RequirePermission("merchant.manage", "merchant.verify");
 
             /// <summary>
             /// 删除商家
@@ -789,7 +792,8 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("AdminDeleteMerchant")
             .WithSummary("删除商家")
             .WithDescription("删除商家")
-            .RequirePermission("merchant.manage");
+            // 改动说明（2026-11-30）：审核员（merchant.verify）也需要读详情抽屉
+            .RequirePermission("merchant.manage", "merchant.verify");
 
             /// <summary>
             /// 恢复商家

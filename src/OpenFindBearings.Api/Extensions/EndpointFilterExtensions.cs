@@ -13,10 +13,10 @@ namespace OpenFindBearings.Api.Extensions
         /// <param name="builder">端点构建器</param>
         /// <param name="permissionName">权限名称</param>
         /// <returns>端点构建器</returns>
-        public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, string permissionName)
+        public static TBuilder RequirePermission<TBuilder>(this TBuilder builder, params string[] permissionNames)
             where TBuilder : IEndpointConventionBuilder
         {
-            return builder.AddEndpointFilter(new PermissionEndpointFilter(permissionName));
+            return builder.AddEndpointFilter(new PermissionEndpointFilter(permissionNames));
         }
 
             }}
