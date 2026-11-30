@@ -89,15 +89,23 @@ namespace OpenFindBearings.Application.Commands.Merchants.UpdateMerchant
             }
 
             // 更新联系方式
+            // 改动说明（2026-11-30）：空白串按"未填写"处理并保留原值——BFF/Admin 的维护表单
+            // 会把表单里没填的字段作为空串提交，旧逻辑用 ?? 判空，空串会直接覆盖并静默清空
+            // 商家联系方式；同时补回 QQ，此前重建 ContactInfo 未传 qq 导致每次保存都丢 QQ。
             if (request.ContactPerson != null || request.Phone != null ||
-                request.Mobile != null || request.Email != null || request.Address != null)
+                request.Mobile != null || request.Email != null || request.Address != null ||
+                request.QQ != null)
             {
+                static string? KeepIfBlank(string? incoming, string? existing) =>
+                    string.IsNullOrWhiteSpace(incoming) ? existing : incoming.Trim();
+
                 var newContact = new ContactInfo(
-                    contactPerson: request.ContactPerson ?? merchant.Contact?.ContactPerson,
-                    phone: request.Phone ?? merchant.Contact?.Phone,
-                    mobile: request.Mobile ?? merchant.Contact?.Mobile,
-                    email: request.Email ?? merchant.Contact?.Email,
-                    address: request.Address ?? merchant.Contact?.Address
+                    contactPerson: KeepIfBlank(request.ContactPerson, merchant.Contact?.ContactPerson),
+                    phone: KeepIfBlank(request.Phone, merchant.Contact?.Phone),
+                    mobile: KeepIfBlank(request.Mobile, merchant.Contact?.Mobile),
+                    qq: KeepIfBlank(request.QQ, merchant.Contact?.QQ),
+                    email: KeepIfBlank(request.Email, merchant.Contact?.Email),
+                    address: KeepIfBlank(request.Address, merchant.Contact?.Address)
                 );
                 merchant.UpdateContact(newContact);
             }

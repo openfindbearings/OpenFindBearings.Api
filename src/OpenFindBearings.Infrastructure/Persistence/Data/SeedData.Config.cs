@@ -82,6 +82,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
 
             // 意见反馈
             ("Business.FeedbackDailyLimit", "5", "Business", "意见反馈每日提交上限（按业务日界计算，0=不限制）", "int", true),
+
+            // 后台账号开通（2026-11-30）：初始密码由 Admin 服务端按此规则生成，认证服务不感知该规则
+            ("Admin.InitialPasswordSuffix", "@123456", "Admin", "后台账号初始密码后缀（密码=用户名小写+后缀）；新账号与重置立即生效", "string", true),
         ];
 
         /// <summary>

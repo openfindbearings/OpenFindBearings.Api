@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.26
-**日期：** 2026-11-29
-**上一版：** v1.59.23
+**版本：** v1.59.27
+**日期：** 2026-11-30
+**上一版：** v1.59.26
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -19,22 +19,32 @@
 > 2. **入驻发现搜索支持拼音**：`GET /api/merchant/claimable?keyword=` 在原有中文子串之外，额外匹配全拼、首字母与模糊拼音（如 `lyzc`、`luoyang`、`luoyan` 均可命中「洛阳轴承集团…」）；`GET /api/admin/merchants` 的 `keyword` 同口径生效。
 > 3. **品牌 DTO 透出检索键**：`BrandDto` 新增 `searchPinyin` / `searchInitials` / `searchPinyinFuzzy`，供移动端品牌 Tab 在内存过滤时使用拼音匹配。
 > 4. **迁移 `AddSearchPinyinKeys`**：只加六列（Merchants 与 Brands 各三列），不含数据 SQL；历史行由启动种子幂等回填。
-> v1.59.14 变更（商家粉丝数修复与禁止自关注，无新端点）：
-> 1. **商家粉丝数恢复真实值**：关注与取关（含批量取消关注）在写入/删除 `UserMerchantFollows` 的同一事务内调整 `Merchants.FollowerCount`；`MerchantDto.FollowerCount` 与商家详情、Admin 商家列表、移动端店铺页同源。原实现只写连接表、从不更新该列，粉丝数恒为 0。
+> 说明：开源侧同批次的文档编号也为 v1.59.15（拼音检索），闭源因已有同号内容（粉丝数修复）顺延为 v1.59.18 合并记录。
+> v1.59.15 变更（商家粉丝数修复与禁止自关注，无新端点）：> 1. **商家粉丝数恢复真实值**：关注与取关（含批量取消关注）在写入/删除 `UserMerchantFollows` 的同一事务内调整 `Merchants.FollowerCount`；`MerchantDto.FollowerCount` 与商家详情、Admin 商家列表、移动端店铺页同源。原实现只写连接表、从不更新该列，粉丝数恒为 0。
 > 2. **数据迁移 `BackfillMerchantFollowerCount`**：按 `UserMerchantFollows` 一次性重算既有商家的 `FollowerCount`，无关注记录的残留值清零。
 > 3. **禁止关注自己的商户**：`POST /api/me/follows/merchants/{merchantId}` 对「当前用户是该商户在职成员」直接返回 400「不能关注自己的商户」，避免刷高自家粉丝数与污染「我关注的商家」。商家详情 `MerchantDetailDto.IsMerchantMember` 供前端隐藏关注入口。
-> v1.59.13 变更（品牌与类型档案，无新端点）：
+> v1.59.14 变更（品牌与类型档案，无新端点）：
 > 1. **品牌与类型补档案字段**：`Brands` 新增 `Description`（简介）/ `FoundedYear`（成立年份）/ `ParentCompany`（母公司）/ `Website`（官网）/ `Advantages`（优势产品）/ `SuffixNotes`（型号后缀说明）/ `MainApplications`（主要应用）；`BearingTypes` 新增 `EnglishName`（英文名）/ `StructureFeatures`（结构特征）/ `LoadCharacteristics`（承载特性）/ `TypicalPrefixes`（常用前置代号）/ `MainApplications`（主要应用）/ `IsSeparable`（是否可分离）/ `ImageUrl`（结构图）。全部可空、人工维护，不影响既有数据与 ETL。
 > 2. **品牌与类型端点同步收发新字段**：`GET /api/brands`、`GET /api/brands/{id}`、`GET /api/bearing-types`、`GET /api/bearing-types/{id}` 下发；`POST` / `PUT` 接收，未传即保持原值。
 > 3. **型号详情携带档案对象**：`GET /api/bearings/{id}` 与 `GET /api/bearings/by-code/{code}` 的 `BearingDetailDto` 新增 `brandProfile` / `typeProfile`（字段同上），供详情页折叠卡展示；任一为空时前端不渲染对应卡片。
 > 4. **迁移 `AddBrandProfileAndBearingTypeDetails`**：加列 + 对已有品牌与类型按 `Code` 回填档案，仅在档案字段为空时写入，不覆盖人工内容。
+> 5. **版本号说明**：开源侧同一批品牌与类型档案文档编号为 v1.59.13，本仓因先发布「库存导入只录资料」占用 v1.59.13，合并后统一以 v1.59.14 为准，两版内容已完整并入。
+> v1.59.13 （库存导入改为“只录资料、不自动上架”）：
+> 1. **人工导入新建一律落「仓库中」**：`POST /api/sync/merchantbearings/batch` 在 `DataSource=Manual/FileImport` 且关联不存在时调用 `MoveToWarehouse()`（审核位 None + 销售态已下架），商城不可见，需商家在商品管理页提交审核并上架；爬虫链路（Internet）行为不变。
+> 2. **更新不再触碰销售态与审核态**：人工导入仅更新价格/库存/起订量/备注与 `numericPrice`，不再调用 `PutOnShelf/TakeOffShelf`；命中 `ReviewStatus=Approved`（在售/已下架/补货中）的关联直接跳过并回报 `skipped`，批量调价与上下架走商品管理批量操作。
+> 3. **空值不覆盖**：`Price/Stock/MinOrder` 为空时保留原有值，备注不再被硬写；人工导入更新后 `DataSourceType` 标记为人工来源，阻止后续爬虫覆盖。
+> 4. **按「型号+品牌」精确定位**：`BrandCode` 非空时改查「型号（忽略大小写）+ 品牌编码或名称」，避免同型号多品牌串号；未匹配时按行回报“型号与品牌未匹配到平台型号库”。
+> 5. **性能与容量**：关联查询改为单条 `GetByMerchantAndBearingAsync`（原为 `ExistsAsync` + 商家全量商品拉取）；`POST /api/inventory/import` 单次上限 1000 行，`IsOnSale` 仅保留字段兼容且恒为 false，返回体新增 `created/updated/skipped/skippedReasons`。
 > v1.59.12 变更（商品批量维护，+1 端点）：
 > 1. **新增 `POST /api/merchant/bearings/batch`**（商户成员鉴权，`X-Merchant-Id` 上下文）：请求体 `{ action, ids, percent?, restockEta? }`，`action` 取 `onshelf` / `offshelf` / `restock` / `pricePercent` / `delete`，单次最多 100 件；逐件判定后返回 `{ succeeded, skipped, results[] }`（每项 `id` / `success` / `message` / `oldPriceDescription` / `newPriceDescription`），不因个别失败回滚整批。
 > 2. **批量改价按百分比**（`pricePercent`，`percent` 取值 -80～200）：只改带货币单位（`¥`/`￥`/`元`/`块`）的数字或纯数字文本，`电议`/`面议`/纯文字跳过并回报原因；改动幅度默认保留两位小数并去掉多余零，数值价 `numericPrice` 同步重算，已通过审核的商品重新送审。
 > 3. **修复单条编辑不重算数值价**：`PUT /api/merchant/bearings/{id}` 在价格文本变化时同步更新 `numericPrice`，价格排序与价格区间筛选恢复生效。
 > 4. **清理陈旧条目**：删除文档中已不存在的 `GET /api/merchant/inventory/import-context` 行。
-> v1.59.11 变更（术语清理，无新端点）：
-> 1. 商家库存批量维护端点说明改为通用表述，不再绑定具体文件格式。
+> v1.59.11 变更（闭源：移动端库存导入下线 + 批量导入加固）：
+> 1. **删除 `GET /api/merchant/inventory/import-context`**：移动端不再提供文件库存导入（对齐千牛/抖店等主流电商，批量文件导入只放 PC 后台），BFF 也不再直连 Sync，该判权端点无调用方。
+> 2. **`POST /api/sync/merchantbearings/batch` 支持 `merchantId`**：请求项新增可选 `MerchantId`，有值时按商家主键精确定位（后台代导入），否则沿用 `MerchantName` 模糊匹配（爬虫链路行为不变），杜绝同名近似商家导错店。
+> 3. **品牌校验放宽**：`BrandCode` 由"仅比编码"改为"编码或品牌名称任一匹配（忽略大小写）"，导入表的「品牌」列填中文名不再成片报「品牌不匹配」。
+> 4. **逐行失败原因回传**：`BatchResult.Items` 中的失败项由 Sync 映射为「第 N 行: 原因」返回给 Admin 导入页。
 > v1.59.10 变更（管理端商家认证筛选修正，无新端点）：
 > 1. **`GET /api/admin/merchants` 的 `verifiedOnly` 改为双向过滤**：`true` 仅已认证、`false` 仅未认证、不传不过滤。原实现只在 `true` 时生效，传 `false` 等于不过滤，导致 Admin「未认证」页签混入已认证商家。
 > 2. **影响面**：`MerchantSearchParams.VerifiedOnly` 由三态语义（true/不过滤）补全为三态过滤，公开搜索接口 `GET /api/merchants/search` 传 `false` 同样收窄为未认证，与参数名语义一致。
@@ -172,9 +182,11 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.27 | 2026-11-30 | **后台账号开通口径调整**：新增系统配置 `Admin.InitialPasswordSuffix`（默认 `@123456`，分组 Admin），初始密码=用户名小写+后缀由 Admin 生成；Identity 建号/重置请求新增 `mustChangePassword`；删除 Identity `reset-to-default` 端点；API 侧无端点增删 |
 | v1.59.24 | 2026-11-29 | **运行期缺陷修复（无新增端点）**：权限判定补 RolePermissions 预加载、401/403 回带 message、越权改 403、价格按 PriceVisibility 对匿名隐藏、商家详情 isFollowed 落值、仓储分页钳制、ICommand 事务化、证照上传补管理员校验、login-methods 返回 Identity 绝对地址、后台 Job 取消处理 |
 | v1.59.23 | 2026-11-27 | 新增 `GET /api/achievements/merchant-wall?merchantId=`（商家维度全目录+本店进度，仅本店在职成员；商家勋章页 N/M 与未解锁项数据源）；`/api/merchants/{id}/achievements` 说明补「仅已解锁」。顺带清掉 `merchant_verified` 的重复称号（认证只由 IsVerified 表达） |
 | v1.59.12 | 2026-11-06 | **商品批量维护（+1 端点）**：新增 `POST /api/merchant/bearings/batch`（上架/下架/补货/按百分比改价/删除，单次 ≤100 件，逐件返回成功或跳过原因）；批量改价只处理可解析为价格的文本（带 `¥`/`￥`/`元`/`块` 或纯数字），`电议`/`面议` 跳过；修复 `PUT /api/merchant/bearings/{id}` 改价后数值价不重算；删除已下线端点与外部导入流程的陈旧描述 |
+| v1.59.11 | 2026-11-05 | **闭源：移动端库存导入下线 + 批量导入加固**：删除 `GET /api/merchant/inventory/import-context`（移动端不再提供文件库存导入，批量导入只在 PC 后台），商家端点 24→23；`POST /api/sync/merchantbearings/batch` 支持可选 `merchantId` 精确定位商家；品牌校验改为编码或名称任一匹配；失败项按「第 N 行: 原因」逐行回传 |
 | v1.59.10 | 2026-11-04 | **管理端商家认证筛选修正（无新端点）**：`GET /api/admin/merchants` 的 `verifiedOnly` 改双向过滤（`true` 仅已认证、`false` 仅未认证、不传不限）；原实现只在 `true` 时过滤，`false` 等于不过滤，导致 Admin「未认证」页签混入已认证商家 |
 | v1.59.9 | 2026-11-04 | **健康检查去跨服务依赖（无新端点）**：`/health` 移除探测 Identity 的 `external_api`（该检查卡住会让 API 探针超时并被 liveness 杀进程，形成重启连锁）；探针分层为 startup/liveness→`/health/live`、readiness→`/health`，端点集合不变 |
 | v1.59.8 | 2026-11-03 | **互联网来源联系方式回归公开口径（无新端点）**：`MerchantDetailDto.contact` 与 `BearingMerchantDto.contactPhone` 对互联网来源商家原样下发手机号（不再 `138****1234` 脱敏），前端可一键拨号；删除 `ContactMasker`。认证/其他商家仍不下发 |
