@@ -218,8 +218,9 @@ namespace OpenFindBearings.Api.Endpoints
             /// </summary>
             group.MapGet("/gift-orders", async (
                 int? shipStatus,
-                int page,
-                int pageSize,
+                // 改动说明（2026-11-30）：分页参数改可空，缺省时不再抛 BadHttpRequestException（500）
+                int? page,
+                int? pageSize,
                 [FromServices] ICurrentUserService currentUser,
                 [FromServices] IMallOrderRepository orders,
                 [FromServices] IMerchantMemberRepository members,
@@ -231,8 +232,8 @@ namespace OpenFindBearings.Api.Endpoints
                 if (member == null)
                     return ApiResponseHelper.Forbidden("非该商户在职成员", httpContext);
 
-                var p = page <= 0 ? 1 : page;
-                var ps = pageSize <= 0 || pageSize > 50 ? 20 : pageSize;
+                var p = page is null or <= 0 ? 1 : page.Value;
+                var ps = pageSize is null or <= 0 or > 50 ? 20 : pageSize.Value;
                 var (items, total) = await orders.GetByOwnerMerchantPagedAsync(merchantId.Value, shipStatus, p, ps);
                 return ApiResponseHelper.Paged(items.Select(o => new
                 {

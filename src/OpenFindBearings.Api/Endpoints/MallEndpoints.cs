@@ -140,8 +140,9 @@ namespace OpenFindBearings.Api.Endpoints
             /// 我的兑换订单（时间倒序分页）
             /// </summary>
             group.MapGet("/orders", async (
-                [FromQuery] int page,
-                [FromQuery] int pageSize,
+                // 改动说明（2026-11-30）：分页参数改可空，避免缺参抛 500
+                [FromQuery] int? page,
+                [FromQuery] int? pageSize,
                 [FromServices] ICurrentUserService currentUser,
                 [FromServices] IMallService mallService,
                 HttpContext httpContext) =>
@@ -149,8 +150,8 @@ namespace OpenFindBearings.Api.Endpoints
                 if (!currentUser.UserId.HasValue)
                     return ApiResponseHelper.Unauthorized(httpContext: httpContext);
 
-                var p = page <= 0 ? 1 : page;
-                var ps = pageSize <= 0 || pageSize > 50 ? 20 : pageSize;
+                var p = page is null or <= 0 ? 1 : page.Value;
+                var ps = pageSize is null or <= 0 or > 50 ? 20 : pageSize.Value;
                 var (items, total) = await mallService.GetMyOrdersAsync(currentUser.UserId.Value, p, ps);
                 return ApiResponseHelper.Paged(items.Select(o => new
                 {

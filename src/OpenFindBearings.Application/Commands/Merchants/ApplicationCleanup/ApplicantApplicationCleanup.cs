@@ -67,6 +67,12 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup
             await merchantMemberRepository.UpdateAsync(applicantMember, cancellationToken);
 
             merchant.RevertClaimedToInternet("apply-abandon");
+            // 改动说明（2026-11-30）：认领申请会把商户置为 Pending，撤回后须恢复 Active 回公海，
+            // 否则该商户既不可见也不能被他人再次认领
+            if (merchant.Status == MerchantStatus.Pending)
+            {
+                merchant.ActivateMerchant();
+            }
             await merchantRepository.UpdateAsync(merchant, cancellationToken);
         }
 

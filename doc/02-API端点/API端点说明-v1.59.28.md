@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.27
+**版本：** v1.59.28
 **日期：** 2026-11-30
-**上一版：** v1.59.26
+**上一版：** v1.59.27
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -182,6 +182,7 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.28 | 2026-11-30 | **端到端回归修复（无新增端点）**：① 商户联系方式落库错位（ContactInfo 第 4 位是 qq，5 处位置传参致 Email←地址、Address 丢失），改命名参数并附存量回填 SQL；② 认领（claim）入驻无法审核——提交时置 Pending 走统一审核，撤回恢复 Active 回公海；③ 分页参数 `int page/pageSize` 改可空，缺参不再 500（claimable/gift-orders/feed/my-orders/会话/Admin 寻货）；④ `bool onlyOpen` 同改可空 |
 | v1.59.27 | 2026-11-30 | **后台账号开通口径调整**：新增系统配置 `Admin.InitialPasswordSuffix`（默认 `@123456`，分组 Admin），初始密码=用户名小写+后缀由 Admin 生成；Identity 建号/重置请求新增 `mustChangePassword`；删除 Identity `reset-to-default` 端点；API 侧无端点增删 |
 | v1.59.24 | 2026-11-29 | **运行期缺陷修复（无新增端点）**：权限判定补 RolePermissions 预加载、401/403 回带 message、越权改 403、价格按 PriceVisibility 对匿名隐藏、商家详情 isFollowed 落值、仓储分页钳制、ICommand 事务化、证照上传补管理员校验、login-methods 返回 Identity 绝对地址、后台 Job 取消处理 |
 | v1.59.23 | 2026-11-27 | 新增 `GET /api/achievements/merchant-wall?merchantId=`（商家维度全目录+本店进度，仅本店在职成员；商家勋章页 N/M 与未解锁项数据源）；`/api/merchants/{id}/achievements` 说明补「仅已解锁」。顺带清掉 `merchant_verified` 的重复称号（认证只由 IsVerified 表达） |
@@ -1119,3 +1120,22 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 ## v1.59.22
 
 - `GET /api/bearings/{id}/merchants` 的商家项新增 `stockDescription`、`minOrderDescription`、`priceUpdatedAt`（迁移 `AddMerchantBearingPriceUpdatedAt` 纯加可空列）。`priceUpdatedAt` 仅在报价文本实际变化时刷新，供型号详情展示「报价更新于」，与 `updatedAt`（任意字段变更）区分。
+---
+
+## 附录：商户联系方式历史数据回填（v1.59.28）
+
+受 ContactInfo 位置传参缺陷影响，历史上通过入驻申请（self/claim/提名）创建的商户可能出现：`Email` 列存的是地址、`Address` 为空、`QQ` 列存的是邮箱。修复后新数据不再错位，存量按下述 SQL 回填（先备份或先在只读环境跑 SELECT 核对命中行数）：
+
+```sql
+-- 1) 邮箱列存的是地址（不含 @ 且长度 > 8）：挪回 Address，清空 Email
+UPDATE "Merchants"
+SET "Address" = "Email", "Email" = NULL
+WHERE "Email" IS NOT NULL AND "Email" NOT LIKE '%@%' AND length("Email") > 8
+  AND ("Address" IS NULL OR "Address" = '');
+
+-- 2) QQ 列存的是邮箱（含 @）：挪回 Email，清空 QQ
+UPDATE "Merchants"
+SET "Email" = "Contact_QQ", "Contact_QQ" = NULL
+WHERE "Contact_QQ" IS NOT NULL AND "Contact_QQ" LIKE '%@%'
+  AND ("Email" IS NULL OR "Email" = '');
+```

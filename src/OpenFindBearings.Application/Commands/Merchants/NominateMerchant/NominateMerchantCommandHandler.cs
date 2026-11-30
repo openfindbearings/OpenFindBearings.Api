@@ -79,12 +79,14 @@ namespace OpenFindBearings.Application.Commands.Merchants.NominateMerchant
                     throw new InvalidOperationException("商户名称不能为空");
                 }
 
+                // 改动说明（2026-11-30）：命名参数——ContactInfo 第 4 位是 qq，位置传参会错位
                 var contact = new ContactInfo(
-                    request.ContactPerson,
-                    request.Phone,
-                    request.Mobile,
-                    request.Email,
-                    request.Address);
+                    contactPerson: request.ContactPerson,
+                    phone: request.Phone,
+                    mobile: request.Mobile,
+                    qq: null,
+                    email: request.Email,
+                    address: request.Address);
 
                 var merchant = new Merchant(
                     request.Name.Trim(),
