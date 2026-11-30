@@ -33,12 +33,13 @@ namespace OpenFindBearings.Api.Endpoints
             /// </summary>
             group.MapGet("/demands", async (
                 [FromQuery] string? keyword,
-                [FromQuery] bool onlyOpen,
+                // 改动说明（2026-11-30）：改可空，缺参不再抛 BadHttpRequestException（500）
+                [FromQuery] bool? onlyOpen,
                 [FromQuery] string? brand,
                 [FromQuery] string? region,
                 [FromQuery] string? sort,
-                [FromQuery] int page,
-                [FromQuery] int pageSize,
+                [FromQuery] int? page,
+                [FromQuery] int? pageSize,
                 [FromServices] ICurrentUserService currentUser,
                 [FromServices] ISourcingDemandRepository demandRepository,
                 HttpContext httpContext) =>
@@ -50,8 +51,8 @@ namespace OpenFindBearings.Api.Endpoints
                 // 公开列表先做惰性过期（一条 UPDATE 兜底僵尸单，读多写少成本可忽略）
                 await demandRepository.ExpireOverdueAsync();
                 var (items, total) = await demandRepository.GetListAsync(
-                    onlyOpen ? (int)SourcingDemandStatus.Published : (int?)null, keyword, onlyOpen,
-                    page <= 0 ? 1 : page, pageSize is > 0 and <= 50 ? pageSize : 20,
+                    onlyOpen == true ? (int)SourcingDemandStatus.Published : (int?)null, keyword, onlyOpen == true,
+                    page is null or <= 0 ? 1 : page.Value, pageSize is > 0 and <= 50 ? pageSize.Value : 20,
                     // 改动说明（v2.10.0）：公开大厅有效置顶排前
                     pinFirst: true,
                     brand: brand, region: region,
@@ -878,8 +879,8 @@ namespace OpenFindBearings.Api.Endpoints
             adminGroup.MapGet("/demands", async (
                 [FromQuery] int? status,
                 [FromQuery] string? keyword,
-                [FromQuery] int page,
-                [FromQuery] int pageSize,
+                [FromQuery] int? page,
+                [FromQuery] int? pageSize,
                 [FromServices] ISourcingDemandRepository demandRepository,
                 [FromServices] IUserRepository userRepository,
                 HttpContext httpContext) =>
@@ -888,7 +889,7 @@ namespace OpenFindBearings.Api.Endpoints
                 // 改动说明（v1.8.2 Admin 治理可见性）：治理列表纳入软删单（includeDeleted=true）——
                 //   发布人软删的终态单不再从管理员视野消失，配合行上的 isDeleted 标记可事后审计
                 var (items, total) = await demandRepository.GetListAsync(status, keyword, false,
-                    page <= 0 ? 1 : page, pageSize is > 0 and <= 100 ? pageSize : 20,
+                    page is null or <= 0 ? 1 : page.Value, pageSize is > 0 and <= 100 ? pageSize.Value : 20,
                     includeDeleted: true, cancellationToken: httpContext.RequestAborted);
                 var list = new List<object>();
                 foreach (var d in items)
@@ -1053,8 +1054,8 @@ namespace OpenFindBearings.Api.Endpoints
             adminGroup.MapGet("/feedbacks", async (
                 [FromQuery] Guid? merchantId,
                 [FromQuery] int? outcome,
-                [FromQuery] int page,
-                [FromQuery] int pageSize,
+                [FromQuery] int? page,
+                [FromQuery] int? pageSize,
                 [FromServices] ISourcingResponseRepository responseRepository,
                 [FromServices] ISourcingDemandRepository demandRepository,
                 [FromServices] IMerchantRepository merchantRepository,
@@ -1069,8 +1070,8 @@ namespace OpenFindBearings.Api.Endpoints
                     filter = (SourcingDealOutcome)outcome.Value;
                 }
                 var (items, total) = await responseRepository.GetFeedbackPagedAsync(
-                    merchantId, filter, page <= 0 ? 1 : page,
-                    pageSize is > 0 and <= 100 ? pageSize : 20, httpContext.RequestAborted);
+                    merchantId, filter, page is null or <= 0 ? 1 : page.Value,
+                    pageSize is > 0 and <= 100 ? pageSize.Value : 20, httpContext.RequestAborted);
 
                 var list = new List<object>();
                 foreach (var r in items)

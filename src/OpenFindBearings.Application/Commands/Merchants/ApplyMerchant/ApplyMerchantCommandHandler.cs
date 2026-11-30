@@ -112,12 +112,15 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
             //   命中已认证/已被认领商户 → 直接拒绝；无命中才新建。
             await EnsureNoSelfDuplicateAsync(request, cancellationToken);
 
+            // 改动说明（2026-11-30）：改命名参数——ContactInfo 构造第 4 位是 qq，
+            // 原先按位置传 5 个会把「邮箱」塞进 qq、「地址」塞进 email，导致商户邮箱列存地址、地址丢失
             var contact = new ContactInfo(
-                request.ContactPerson,
-                request.Phone,
-                request.Mobile,
-                request.Email,
-                request.Address);
+                contactPerson: request.ContactPerson,
+                phone: request.Phone,
+                mobile: request.Mobile,
+                qq: null,
+                email: request.Email,
+                address: request.Address);
 
             var merchant = new Merchant(
                 request.Name.Trim(),
@@ -245,17 +248,26 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
 
             {
                 var c = merchant.Contact;
+                // 改动说明（2026-11-30）：命名参数修正——认领语义是「手机/QQ/邮箱清空、保留地址」，
+                // 原先按位置传 5 个会让地址落进 email 列
                 merchant.UpdateContact(new ContactInfo(
-                    request.ContactPerson ?? c?.ContactPerson,
-                    request.Phone ?? c?.Phone,
-                    null,
-                    null,
-                    request.Address ?? c?.Address));
+                    contactPerson: request.ContactPerson ?? c?.ContactPerson,
+                    phone: request.Phone ?? c?.Phone,
+                    mobile: null,
+                    qq: null,
+                    email: null,
+                    address: request.Address ?? c?.Address));
             }
 
             merchant.SetDataSource(DataSource.FromManual(request.ApplicantUserId.ToString()));
             // 改动说明：标记入驻渠道为 Claim，申请人撤回时据此仅解除成员+退回互联网、不删商户本体
             merchant.MarkApplicationMode(ApplicationMode.Claim);
+            // 改动说明（2026-11-30）：认领即入驻申请，Active → Pending 进入统一审核；
+            //   否则 approve 因"状态非 Pending"409、材料永远 Pending、认证又缺已审材料，形成死锁
+            if (merchant.Status == MerchantStatus.Active)
+            {
+                merchant.SubmitForClaimReview();
+            }
             // 改动说明（v2.16.0）：接管重置经营性数据——清互联网来源在售商品关联、
             //   旧认领人证照（隐私）、待确认邀请（防旧邀请人混入新商户成员）。
             //   含 B7"被拒后重新认领"分支（同走此路径，旧认领人未经审核的数据一律不继承）

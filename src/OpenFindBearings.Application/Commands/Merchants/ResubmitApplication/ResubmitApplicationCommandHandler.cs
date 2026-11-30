@@ -90,12 +90,14 @@ namespace OpenFindBearings.Application.Commands.Merchants.ResubmitApplication
             }
 
             var c = merchant.Contact;
+            // 改动说明（2026-11-30）：命名参数——ContactInfo 第 4 位是 qq，位置传参会错位
             merchant.UpdateContact(new ContactInfo(
-                request.ContactPerson ?? c?.ContactPerson,
-                request.Phone ?? c?.Phone,
-                request.Mobile ?? c?.Mobile,
-                request.Email ?? c?.Email,
-                request.Address ?? c?.Address));
+                contactPerson: request.ContactPerson ?? c?.ContactPerson,
+                phone: request.Phone ?? c?.Phone,
+                mobile: request.Mobile ?? c?.Mobile,
+                qq: c?.QQ,
+                email: request.Email ?? c?.Email,
+                address: request.Address ?? c?.Address));
 
             if (request.Type.HasValue)
             {

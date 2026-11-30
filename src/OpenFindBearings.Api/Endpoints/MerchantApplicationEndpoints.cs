@@ -323,8 +323,10 @@ namespace OpenFindBearings.Api.Endpoints
             /// </summary>
             group.MapGet("/claimable", async (
                 [FromQuery] string? keyword,
-                [FromQuery] int page,
-                [FromQuery] int pageSize,
+                // 改动说明（2026-11-30）：分页参数改可空并给默认值——原 int 必填，
+                // 客户端不传 page 时框架抛 BadHttpRequestException，被中间件包成 500
+                [FromQuery] int? page,
+                [FromQuery] int? pageSize,
                 [FromServices] IMediator mediator,
                 [FromServices] ICurrentUserService currentUser,
                 HttpContext httpContext) =>
@@ -333,8 +335,8 @@ namespace OpenFindBearings.Api.Endpoints
                 var result = await mediator.Send(new ClaimableMerchantsQuery
                 {
                     Keyword = keyword,
-                    Page = page,
-                    PageSize = pageSize,
+                    Page = page ?? 1,
+                    PageSize = pageSize ?? 20,
                     CurrentUserId = currentUser.UserId
                 });
 

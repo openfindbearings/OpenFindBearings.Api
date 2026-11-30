@@ -36,15 +36,17 @@ namespace OpenFindBearings.Api.Endpoints
                 [FromServices] IMerchantMemberRepository members,
                 [FromServices] ISourcingDemandRepository demands,
                 [FromServices] IMerchantRepository merchants,
-                [FromQuery] int page,
-                [FromQuery] int pageSize,
+                // 改动说明（2026-11-30）：分页参数改可空，避免缺参抛 500
+                [FromQuery] int? page,
+                [FromQuery] int? pageSize,
                 HttpContext httpContext) =>
             {
                 if (!currentUser.UserId.HasValue)
                     return ApiResponseHelper.Unauthorized(httpContext: httpContext);
                 var userId = currentUser.UserId.Value;
-                var take = pageSize <= 0 ? 20 : Math.Min(pageSize, 50);
-                var skip = page <= 1 ? 0 : (page - 1) * take;
+                var pageNo = page is null or <= 0 ? 1 : page.Value;
+                var take = pageSize is null or <= 0 ? 20 : Math.Min(pageSize.Value, 50);
+                var skip = pageNo <= 1 ? 0 : (pageNo - 1) * take;
 
                 // 两视角各自取够 skip+take 条后合并排序再切片（当前会话量级小，内存合并足够；
                 // 若将来量大，可改为 UNION 查询或统一会话参与人表）

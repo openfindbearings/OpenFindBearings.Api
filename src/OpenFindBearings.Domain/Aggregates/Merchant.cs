@@ -382,6 +382,21 @@ namespace OpenFindBearings.Domain.Aggregates
         }
 
         /// <summary>
+        /// 认领既有（互联网）商家提交入驻申请（2026-11-30）：Active → Pending。
+        /// 认领本质也是一次入驻申请，必须进入待审核状态才能走统一的 Approve（材料级联批准 + 入驻计时）；
+        /// 此前认领后仍保持 Active，approve 因"状态非 Pending"返回 409、材料永远 Pending、
+        /// 认证接口又因缺已审材料失败，形成死锁。
+        /// </summary>
+        public void SubmitForClaimReview()
+        {
+            if (Status != MerchantStatus.Active)
+                throw new InvalidOperationException($"当前状态为 {Status}，无法提交认领审核");
+
+            Status = MerchantStatus.Pending;
+            UpdateTimestamp();
+        }
+
+        /// <summary>
         /// 重新开放认领（修复 B7：曾被拒绝的互联网商家再次被认领时，
         /// 清除拒绝标记恢复为待审核，重新走审核流程）
         /// </summary>

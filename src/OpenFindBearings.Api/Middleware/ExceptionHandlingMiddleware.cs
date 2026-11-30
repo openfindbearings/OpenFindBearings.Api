@@ -51,6 +51,16 @@ namespace OpenFindBearings.Api.Middleware
 
             switch (exception)
             {
+                // 改动说明（2026-11-30）：请求参数缺失/类型不符由框架抛 BadHttpRequestException，
+                // 原先落到默认 500「服务器内部错误」，把调用方参数问题误报成服务故障；
+                // 改为 400 并透出缺失/非法参数名，便于前端定位
+                case BadHttpRequestException badRequest:
+                    response.StatusCode = StatusCodes.Status400BadRequest;
+                    problemDetails.Title = "请求参数错误";
+                    problemDetails.Status = StatusCodes.Status400BadRequest;
+                    problemDetails.Detail = badRequest.Message;
+                    break;
+
                 case ValidationException validationException:
                     response.StatusCode = StatusCodes.Status400BadRequest;
                     problemDetails.Title = "请求参数验证失败";
