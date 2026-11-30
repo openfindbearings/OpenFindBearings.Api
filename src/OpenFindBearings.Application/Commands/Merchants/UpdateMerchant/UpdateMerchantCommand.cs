@@ -37,5 +37,11 @@ namespace OpenFindBearings.Application.Commands.Merchants.Commands
         public string? Mobile { get; set; }
         public string? Email { get; set; }
         public string? Address { get; set; }
+
+        /// <summary>
+        /// QQ 号码（改动说明 2026-11-30）：此前命令没有该字段，handler 重建 ContactInfo 时
+        /// 未传 qq，任何一次资料保存都会把已有 QQ 静默清空
+        /// </summary>
+        public string? QQ { get; set; }
     }
 }
