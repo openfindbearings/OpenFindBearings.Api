@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.30
+**版本：** v1.59.31
 **日期：** 2026-11-30
-**上一版：** v1.59.29
+**上一版：** v1.59.30
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -182,6 +182,7 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.31 | 2026-12-01 | **评价系统上线（第一批）**：新增商家评价、举报与敏感词词库三类能力。用户侧 5 个端点（提交评价、商家评价列表、我的待评价、我提交的评价、举报评价），管理端 7 个（评价列表/处置、举报队列/处理、词库分页/新增/更新）。内容安全：高危词直接拒绝不入库、中低危转待审、`manual` 模式全审、联系方式与站外导流自动脱敏；评分只聚合已发布，不足 `Review.MinCountForAverage` 不下发平均分。`MerchantDetailDto` 增 `ratingAverage`/`ratingCount`/`topTags`，`BearingMerchantDto` 增 `ratingAverage`/`ratingCount`。新增权限点 `review.manage`、7 个 `Review.*` 配置键、迁移 `AddTradeReviews`（三表） |
 | v1.59.30 | 2026-12-01 | **系统配置分组重划分**（契约不变，仅 `Group` 取值变化）：原 `Business` 组混装 22 项、横跨反馈/礼品/商家牌级/寻货回执/引流分成/时区六主题，按业务域拆为 `Sourcing`（寻货配额 + 成交回执反刷，6 项）、`Merchant`（卡级/升档礼/保级/金牌金库，11 项）、`Points`（trickle 上供 + 挂礼结算上限，6 项）、`System`（业务日界偏移 + 意见反馈日限，与限流/可信度合并为 8 项）；`Business` 组不再存在。迁移 `20261201100000_RegroupSystemConfigs` 改写存量行，种子 `SeedData.Config.cs` 同步（`EnsureConfigKeysAsync` 只补缺失键、不覆盖存量 Group，故必须由迁移改写）。`GET /api/admin/config` 的 `groupFilter` 参数语义不变 |
 | v1.59.29 | 2026-11-30 | **两处运行期缺陷**：① `GET /api/bearings/by-code/{partNumber}` 恒 404——处理器用 `ToDto() as BearingDetailDto` 取详情，但 `ToDto` 只构造基类 `BearingDto`，派生类转换恒失败，改为直接构造 `BearingDetailDto`；② 缺参/类型不符由框架抛 `BadHttpRequestException`，原落 500「服务器内部错误」，改为 400「请求参数错误」并透出缺失参数名 |
 | v1.59.28 | 2026-11-30 | **端到端回归修复（无新增端点）**：① 商户联系方式落库错位（ContactInfo 第 4 位是 qq，5 处位置传参致 Email←地址、Address 丢失），改命名参数并附存量回填 SQL；② 认领（claim）入驻无法审核——提交时置 Pending 走统一审核，撤回恢复 Active 回公海；③ 分页参数 `int page/pageSize` 改可空，缺参不再 500（claimable/gift-orders/feed/my-orders/会话/Admin 寻货）；④ `bool onlyOpen` 同改可空 |
