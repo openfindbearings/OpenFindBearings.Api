@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.DTOs;
 using OpenFindBearings.Application.Extensions;
+using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
 
@@ -14,13 +15,20 @@ namespace OpenFindBearings.Application.Queries.MerchantBearings.GetMerchantsByBe
 public class GetMerchantsByBearingQueryHandler : IRequestHandler<GetMerchantsByBearingQuery, PagedResult<BearingMerchantDto>>
 {
     private readonly IMerchantBearingRepository _merchantBearingRepository;
+    // 改动说明（v1.0.0 评价系统）：在售商家行展示评分，选人依据
+    private readonly ITradeReviewRepository _reviewRepository;
+    private readonly ReviewSettings _reviewSettings;
     private readonly ILogger<GetMerchantsByBearingQueryHandler> _logger;
 
     public GetMerchantsByBearingQueryHandler(
         IMerchantBearingRepository merchantBearingRepository,
+        ITradeReviewRepository reviewRepository,
+        ReviewSettings reviewSettings,
         ILogger<GetMerchantsByBearingQueryHandler> logger)
     {
         _merchantBearingRepository = merchantBearingRepository;
+        _reviewRepository = reviewRepository;
+        _reviewSettings = reviewSettings;
         _logger = logger;
     }
 
@@ -108,6 +116,21 @@ public class GetMerchantsByBearingQueryHandler : IRequestHandler<GetMerchantsByB
             .Take(request.PageSize)
             .ToList();
 
+        // 改动说明（v1.0.0 评价系统）：批量取本页商家的评分聚合，一次查询避免 N+1
+        if (paged.Count > 0)
+        {
+            var reviewOptions = await _reviewSettings.GetAsync(cancellationToken);
+            var summaries = await _reviewRepository.GetRatingSummaryBatchAsync(
+                paged.Select(x => x.MerchantId), cancellationToken);
+            foreach (var item in paged)
+            {
+                if (!summaries.TryGetValue(item.MerchantId, out var summary)) continue;
+                item.RatingCount = summary.Count;
+                // 不足最少样本数时不下发平均分，避免 1 条 1 星毁店
+                item.RatingAverage = summary.Count >= reviewOptions.MinCountForAverage ? summary.Average : null;
+            }
+        }
+
         return new PagedResult<BearingMerchantDto>
         {
             Items = paged,
@@ -186,4 +209,10 @@ public class BearingMerchantDto
 
     /// <summary>报价最后变更时间（v1.59.22）：仅在报价文本变化时刷新，null 表示从未改过报价</summary>
     public DateTime? PriceUpdatedAt { get; set; }
+
+    /// <summary>评价平均分（v1.0.0 评价系统；不足最少样本数时为 null）</summary>
+    public double? RatingAverage { get; set; }
+
+    /// <summary>已发布评价条数</summary>
+    public int RatingCount { get; set; }
 }

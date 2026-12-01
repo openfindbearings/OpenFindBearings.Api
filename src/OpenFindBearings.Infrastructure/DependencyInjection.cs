@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Amazon.S3;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -91,6 +91,10 @@ namespace OpenFindBearings.Infrastructure
         services.AddScoped<IPointLevelRepository, PointLevelRepository>();
         // v1.35.0 寻货：需求/应答仓储
         services.AddScoped<ISourcingDemandRepository, SourcingDemandRepository>();
+        // v1.0.0 评价系统：评价、举报、敏感词词库
+        services.AddScoped<OpenFindBearings.Domain.Repositories.ITradeReviewRepository, TradeReviewRepository>();
+        services.AddScoped<OpenFindBearings.Domain.Repositories.IReviewReportRepository, ReviewReportRepository>();
+        services.AddScoped<OpenFindBearings.Domain.Repositories.ISensitiveWordRepository, SensitiveWordRepository>();
         services.AddScoped<ISourcingResponseRepository, SourcingResponseRepository>();
         // 改动说明（v2.18.0 T1 会话）：撮合会话仓储（会话容器 + 消息，未读按已读水位实时推算）
         services.AddScoped<ISourcingConversationRepository, SourcingConversationRepository>();

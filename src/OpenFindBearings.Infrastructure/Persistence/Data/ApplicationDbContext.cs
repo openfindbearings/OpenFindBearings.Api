@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using OpenFindBearings.Domain.Abstractions;
 using OpenFindBearings.Domain.Aggregates;
@@ -88,6 +88,10 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
         // v2.6.0 集体任务与排行：任务定义 + 完成台账
         public DbSet<MerchantTaskDefinition> MerchantTaskDefinitions { get; set; }
         public DbSet<MerchantTaskCompletion> MerchantTaskCompletions { get; set; }
+        // v1.0.0 评价系统：评价主表、举报表、敏感词词库
+        public DbSet<OpenFindBearings.Domain.Entities.TradeReview> TradeReviews { get; set; }
+        public DbSet<OpenFindBearings.Domain.Entities.ReviewReport> ReviewReports { get; set; }
+        public DbSet<OpenFindBearings.Domain.Entities.SensitiveWord> SensitiveWords { get; set; }
 
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 

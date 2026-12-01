@@ -52,6 +52,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
             ("audit.view", "查看审计日志"),
             ("feedback.view", "查看意见反馈"),
             ("feedback.edit", "处理与回复意见反馈"),
+            ("review.manage", "审核评价与维护敏感词"),
         ];
 
         /// <summary>平台角色定义（机器名、说明、是否系统内置、中文显示名）。</summary>
@@ -74,6 +75,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
             "merchant.view", "merchant.manage", "merchant.verify", "merchant.grade.manage",
             "correction.review", "sourcing.view", "sourcing.manage",
             "feedback.view", "feedback.edit",
+            "review.manage",
             "user.view", "user.ban",
         ];
 

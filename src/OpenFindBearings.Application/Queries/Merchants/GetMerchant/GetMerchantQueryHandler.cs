@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.DTOs;
 using OpenFindBearings.Application.Extensions;
 using OpenFindBearings.Application.Shared;
+using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Repositories;
 
 namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
@@ -20,6 +21,8 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
         // 2026-11-29 修复：MerchantDetailDto.IsFollowed 此前从未赋值（端点查了关注状态又注释掉赋值），
         // 详情页关注按钮永远显示"未关注"；关注状态在 handler 内一次查询直接落到 DTO
         private readonly IUserMerchantFollowRepository _followRepository;
+        private readonly ITradeReviewRepository _reviewRepository;
+        private readonly ReviewSettings _reviewSettings;
         private readonly ILogger<GetMerchantQueryHandler> _logger;
 
         public GetMerchantQueryHandler(
@@ -28,6 +31,9 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
             IMerchantMemberRepository memberRepository,
             IMerchantTaskRepository taskRepository,
             IUserMerchantFollowRepository followRepository,
+            // 改动说明（v1.0.0 评价系统）：商家详情展示评分摘要与高频标签
+            ITradeReviewRepository reviewRepository,
+            ReviewSettings reviewSettings,
             ILogger<GetMerchantQueryHandler> logger)
         {
             _merchantRepository = merchantRepository;
@@ -35,6 +41,8 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
             _memberRepository = memberRepository;
             _taskRepository = taskRepository;
             _followRepository = followRepository;
+            _reviewRepository = reviewRepository;
+            _reviewSettings = reviewSettings;
             _logger = logger;
         }
 
@@ -60,6 +68,15 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
 
             // v2.6.0 商家主页：集体任务累计达成数（公开信任信号，所有访客可见）
             dto.CompletedTaskCount = await _taskRepository.CountCompletionsAsync(request.Id, cancellationToken);
+
+            // 改动说明（v1.0.0 评价系统）：评分摘要与高频标签（不足最少样本数不下发平均分）
+            var reviewOptions = await _reviewSettings.GetAsync(cancellationToken);
+            var (ratingCount, ratingAverage) = await _reviewRepository.GetRatingSummaryAsync(request.Id, cancellationToken);
+            dto.RatingCount = ratingCount;
+            dto.RatingAverage = ratingCount >= reviewOptions.MinCountForAverage ? ratingAverage : null;
+            dto.TopTags = (await _reviewRepository.GetTopTagsAsync(request.Id, 3, cancellationToken))
+                .Select(t => t.Tag)
+                .ToList();
 
             // 关注状态：仅登录用户查询（未登录恒 false）
             if (request.UserId.HasValue)
