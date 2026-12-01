@@ -6,6 +6,7 @@ using OpenFindBearings.Api.Services;
 using OpenFindBearings.Application.Commands.Reviews.HandleReviewReport;
 using OpenFindBearings.Application.Commands.Reviews.ModerateReview;
 using OpenFindBearings.Application.Commands.Reviews.ReportReview;
+using OpenFindBearings.Application.Commands.Reviews.ImportSensitiveWords;
 using OpenFindBearings.Application.Commands.Reviews.SaveSensitiveWord;
 using OpenFindBearings.Application.Commands.Reviews.SubmitReview;
 using OpenFindBearings.Application.Queries.Reviews.GetAdminReviews;
@@ -253,6 +254,19 @@ namespace OpenFindBearings.Api.Endpoints
             .RequirePermission("review.manage")
             .WithName("AdminUpdateSensitiveWord")
             .WithSummary("更新敏感词");
+
+            admin.MapPost("/sensitive-words/import", async (
+                [FromBody] ImportSensitiveWordsRequest request,
+                [FromServices] IMediator mediator,
+                HttpContext httpContext) =>
+            {
+                var result = await mediator.Send(new ImportSensitiveWordsCommand(request.Items ?? new()));
+                return ApiResponseHelper.Ok(result, httpContext: httpContext);
+            })
+            .RequirePermission("review.manage")
+            .WithName("AdminImportSensitiveWords")
+            .WithSummary("批量导入敏感词")
+            .WithDescription("逐条校验去重，重复跳过、非法行回报；单次上限 5000 条");
         }
     }
 
@@ -270,4 +284,7 @@ namespace OpenFindBearings.Api.Endpoints
 
     /// <summary>敏感词保存请求体</summary>
     public record SaveSensitiveWordRequest(string Word, int Level, string Category, string? Remark, bool? Enabled);
+
+    /// <summary>敏感词批量导入请求体</summary>
+    public record ImportSensitiveWordsRequest(List<OpenFindBearings.Application.Commands.Reviews.ImportSensitiveWords.SensitiveWordInput>? Items);
 }
