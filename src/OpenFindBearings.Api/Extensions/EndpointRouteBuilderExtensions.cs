@@ -41,6 +41,9 @@ namespace OpenFindBearings.Api.Extensions
         app.MapPointsEndpoints();
         // v1.35.0 寻货：需求发布/应答/选定 + Admin 治理
         app.MapSourcingEndpoints();
+        // v1.0.0 评价系统：商家评价列表/提交/待评价/我的/举报 + Admin 审核与敏感词
+        // 改动说明（2026-12-02 修复）：本文件此前漏调 MapReviewEndpoints，导致评价全部端点 404
+        app.MapReviewEndpoints();
         // v2.18.0 T1 撮合会话：绑定"寻货单 × 商户"的私域对话（列表/消息/已读/未读计数）
         app.MapConversationEndpoints();
         // v2.1.0 成就子系统：个人成就墙/我的徽章排 + 商户徽章排
