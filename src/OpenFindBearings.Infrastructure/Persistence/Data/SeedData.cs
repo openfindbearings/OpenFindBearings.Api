@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -40,6 +40,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
                 }
 
                 await EnsureConfigKeysAsync(context);
+
+                // v1.0.0 评价系统：补全基础敏感词（仅非违规类安全词条，详见 SeedData.SensitiveWords.cs）
+                await EnsureSensitiveWordsAsync(context, logger);
 
                 logger.LogInformation("数据库种子数据校验完成");
             }

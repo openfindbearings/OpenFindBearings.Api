@@ -1,4 +1,4 @@
-﻿namespace OpenFindBearings.Application.DTOs
+namespace OpenFindBearings.Application.DTOs
 {
     /// <summary>
     /// 商家详情DTO
@@ -56,6 +56,14 @@
         /// 其他任何查看者恒为 null——号码只在寻货撮合达成后互给
         /// </summary>
         public MerchantContactDto? Contact { get; set; }
+        /// <summary>评价平均分（v1.0.0 评价系统；不足最少样本数时为 null）</summary>
+        public double? RatingAverage { get; set; }
+
+        /// <summary>已发布评价条数</summary>
+        public int RatingCount { get; set; }
+
+        /// <summary>高频评价标签（最多 3 个）</summary>
+        public List<string> TopTags { get; set; } = new();
     }
 
     /// <summary>

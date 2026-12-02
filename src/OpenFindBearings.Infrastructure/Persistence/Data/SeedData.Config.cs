@@ -83,6 +83,14 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
             // 意见反馈
             ("Business.FeedbackDailyLimit", "5", "System", "意见反馈每日提交上限（按业务日界计算，0=不限制）", "int", true),
 
+            // 评价系统（v1.0.0）：内容安全状态机与展示口径的可运营参数
+            ("Review.Enabled", "true", "Review", "评价系统总开关（关闭后入口与展示隐藏，数据保留）", "bool", true),
+            ("Review.ModerationMode", "auto", "Review", "审核模式：auto=机审通过即发布，manual=全部人工审核", "string", true),
+            ("Review.WindowDays", "30", "Review", "成交回执后可评价的天数，超期不可评", "int", true),
+            ("Review.MinCountForAverage", "3", "Review", "展示平均分所需最少评价条数，不足显示暂无评分", "int", true),
+            ("Review.MaxContentLength", "500", "Review", "评价正文长度上限（字符）", "int", true),
+            ("Review.AllowAnonymous", "true", "Review", "是否允许匿名评价", "bool", true),
+            ("Review.ReportHideThreshold", "3", "Review", "同一评价被举报达此次数自动转待审", "int", true),
             // 后台账号开通（2026-11-30）：初始密码由 Admin 服务端按此规则生成，认证服务不感知该规则
             ("Admin.InitialPasswordSuffix", "@123456", "Admin", "后台账号初始密码后缀（密码=用户名小写+后缀）；新账号与重置立即生效", "string", true),
         ];

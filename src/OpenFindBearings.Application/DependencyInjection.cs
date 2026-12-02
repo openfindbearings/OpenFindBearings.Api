@@ -16,6 +16,11 @@ namespace OpenFindBearings.Application
             // 注册FluentValidation验证器（在MediatR之前）
             services.AddValidatorsFromAssembly(assembly);
 
+            // v1.0.0 评价系统：内容审核器与评价参数读取器（评价相关 Handler 依赖）
+            services.AddScoped<OpenFindBearings.Application.Services.ReviewSettings>();
+            services.AddScoped<OpenFindBearings.Application.Services.ContentModeration.IContentModerator,
+                OpenFindBearings.Application.Services.ContentModeration.ContentModerator>();
+
             // 注册MediatR（自动扫描所有 Handler 和 EventHandler）
             services.AddMediatR(cfg => {
                 cfg.RegisterServicesFromAssembly(assembly);
