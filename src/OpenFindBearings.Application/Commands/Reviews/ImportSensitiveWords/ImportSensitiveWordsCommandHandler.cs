@@ -36,11 +36,11 @@ namespace OpenFindBearings.Application.Commands.Reviews.ImportSensitiveWords
             if (items.Count > 5000)
                 throw new InvalidOperationException("单次最多导入 5000 条");
 
-            var existing = (await _wordRepository.GetEnabledAsync(cancellationToken))
-                .Select(w => w.Word)
-                .ToHashSet(StringComparer.OrdinalIgnoreCase);
-            // 停用词也要参与去重，避免唯一索引冲突
-            var allExisting = existing;
+            // 改动说明（v1.0.1 修复）：原实现只取启用词条去重，注释却声称停用词也参与，
+            // 导入已停用词会撞唯一索引导致整批回滚；现读取全部词条（含停用）参与去重
+            var existingWords = (await _wordRepository.GetAllAsync(cancellationToken))
+                .Select(w => w.Word);
+            var allExisting = new HashSet<string>(existingWords, StringComparer.OrdinalIgnoreCase);
 
             var toAdd = new List<SensitiveWord>();
             var invalidWords = new List<string>();

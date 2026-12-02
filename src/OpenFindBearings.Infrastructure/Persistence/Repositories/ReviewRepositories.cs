@@ -128,6 +128,14 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
                 x => x.MerchantId,
                 x => (x.Count, (double?)Math.Round(x.Average, 2)));
         }
+
+        /// <inheritdoc/>
+        public Task<List<TradeReview>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+        {
+            var list = ids.Distinct().ToList();
+            if (list.Count == 0) return Task.FromResult(new List<TradeReview>());
+            return _context.Set<TradeReview>().Where(r => list.Contains(r.Id)).ToListAsync(cancellationToken);
+        }
     }
 
     /// <summary>
@@ -198,6 +206,10 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
 
         /// <inheritdoc/>
+        public Task<List<SensitiveWord>> GetAllAsync(CancellationToken cancellationToken = default)
+            => _context.Set<SensitiveWord>().ToListAsync(cancellationToken);
+
+        /// <inheritdoc/>
         public async Task<(List<SensitiveWord> Items, int Total)> GetPagedAsync(SensitiveWordLevel? level, string? keyword, bool? enabled, int page, int pageSize, CancellationToken cancellationToken = default)
         {
             var query = _context.Set<SensitiveWord>().AsQueryable();
@@ -226,7 +238,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
 
         /// <inheritdoc/>
         public Task<SensitiveWord?> GetByWordAsync(string word, CancellationToken cancellationToken = default)
-            => _context.Set<SensitiveWord>().FirstOrDefaultAsync(w => w.Word == word, cancellationToken);
+            // 改动说明（v1.0.1）：词库匹配忽略大小写，查重也必须忽略大小写，否则 ABC/abc 可并存
+            => _context.Set<SensitiveWord>().FirstOrDefaultAsync(
+                w => EF.Functions.ILike(w.Word, word), cancellationToken);
 
         /// <inheritdoc/>
         public async Task AddAsync(SensitiveWord word, CancellationToken cancellationToken = default)
@@ -242,5 +256,25 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
             _context.MarkModified(word);
             return Task.CompletedTask;
         }
+    }
+
+    /// <summary>
+    /// 评价违规命中仓储实现（v1.0.1）：只增不改，按用户与时间窗计数。
+    /// </summary>
+    public class ReviewViolationRepository : IReviewViolationRepository
+    {
+        private readonly ApplicationDbContext _context;
+
+        /// <summary>注入数据库上下文</summary>
+        public ReviewViolationRepository(ApplicationDbContext context) => _context = context;
+
+        /// <inheritdoc/>
+        public async Task AddAsync(ReviewViolation violation, CancellationToken cancellationToken = default)
+            => await _context.Set<ReviewViolation>().AddAsync(violation, cancellationToken);
+
+        /// <inheritdoc/>
+        public Task<int> CountSinceAsync(Guid userId, DateTime sinceUtc, CancellationToken cancellationToken = default)
+            => _context.Set<ReviewViolation>()
+                .CountAsync(v => v.UserId == userId && v.CreatedAt >= sinceUtc, cancellationToken);
     }
 }

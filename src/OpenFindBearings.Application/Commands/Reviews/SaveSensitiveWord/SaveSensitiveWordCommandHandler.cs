@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Services.ContentModeration;
 using OpenFindBearings.Domain.Entities;
+using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
 
 namespace OpenFindBearings.Application.Commands.Reviews.SaveSensitiveWord
@@ -36,6 +37,13 @@ namespace OpenFindBearings.Application.Commands.Reviews.SaveSensitiveWord
                 throw new InvalidOperationException("词条长度不能超过 100");
             if (string.IsNullOrWhiteSpace(request.Category))
                 throw new InvalidOperationException("分类不能为空");
+            if (request.Category.Trim().Length > 50)
+                throw new InvalidOperationException("分类长度不能超过 50");
+            if (request.Remark is not null && request.Remark.Length > 200)
+                throw new InvalidOperationException("备注长度不能超过 200");
+            // 改动说明（v1.0.1）：端点是 int 强转枚举，必须在此校验级别，避免非法值入库参与匹配
+            if (request.Level is < SensitiveWordLevel.High or > SensitiveWordLevel.Low)
+                throw new InvalidOperationException("级别必须为 1（高危）/2（中危）/3（低危）");
 
             if (request.Id is null)
             {

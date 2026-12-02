@@ -21,10 +21,12 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
         bool IsAnonymous) : IRequest<SubmitReviewResult>, ICommand;
 
     /// <summary>
-    /// 提交结果（v1.0.0）：status 为 published 或 pending，
-    /// 高危词命中的拒绝以异常形式抛出，不进结果。
+    /// 提交结果（v1.0.1）：status 为 published / pending / rejected。
+    /// 改动说明：高危词命中不再以异常中断——违规次数需要落库，异常会让工作单元回滚把留痕一起丢掉；
+    /// 现改为正常返回 rejected，由端点转换为 400，事务先提交违规记录。
     /// </summary>
-    /// <param name="ReviewId">评价标识</param>
-    /// <param name="Status">published / pending</param>
-    public record SubmitReviewResult(Guid ReviewId, string Status);
+    /// <param name="ReviewId">评价标识（拒绝时为空）</param>
+    /// <param name="Status">published / pending / rejected</param>
+    /// <param name="Message">拒绝原因（仅 rejected）</param>
+    public record SubmitReviewResult(Guid? ReviewId, string Status, string? Message = null);
 }

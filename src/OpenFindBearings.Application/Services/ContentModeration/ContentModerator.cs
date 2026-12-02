@@ -95,28 +95,37 @@ namespace OpenFindBearings.Application.Services.ContentModeration
             // 2. 再脱敏：联系方式与站外导流替换为 ***，并记录命中字段
             var maskedFields = new List<string>();
             var sanitized = content;
-            foreach (var (field, pattern) in MaskRules)
+            try
             {
-                if (!pattern.IsMatch(sanitized)) continue;
-                sanitized = pattern.Replace(sanitized, "***");
-                maskedFields.Add(field);
+                foreach (var (field, pattern) in MaskRules)
+                {
+                    if (!pattern.IsMatch(sanitized)) continue;
+                    sanitized = pattern.Replace(sanitized, "***");
+                    maskedFields.Add(field);
+                }
+
+                // 3. 三级匹配：L1 优先，命中即判
+                var patterns = await GetPatternsAsync(cancellationToken);
+                foreach (var (level, regex) in patterns)
+                {
+                    var match = regex.Match(normalized);
+                    if (!match.Success) continue;
+
+                    var hit = match.Value;
+                    _logger.LogInformation("内容审核命中敏感词: Level={Level} Word={Word}", level, hit);
+                    return new ModerationOutcome(
+                        level == SensitiveWordLevel.High,
+                        level,
+                        hit,
+                        sanitized,
+                        maskedFields);
+                }
             }
-
-            // 3. 三级匹配：L1 优先，命中即判
-            var patterns = await GetPatternsAsync(cancellationToken);
-            foreach (var (level, regex) in patterns)
+            catch (RegexMatchTimeoutException ex)
             {
-                var match = regex.Match(normalized);
-                if (!match.Success) continue;
-
-                var hit = match.Value;
-                _logger.LogInformation("内容审核命中敏感词: Level={Level} Word={Word}", level, hit);
-                return new ModerationOutcome(
-                    level == SensitiveWordLevel.High,
-                    level,
-                    hit,
-                    sanitized,
-                    maskedFields);
+                // 改动说明（v1.0.1）：超时不能把提交打成 500；转人工待审，由审核介入判断
+                _logger.LogWarning(ex, "内容审核正则匹配超时，转待审");
+                return new ModerationOutcome(false, SensitiveWordLevel.Low, "regex-timeout", sanitized, maskedFields);
             }
 
             return new ModerationOutcome(false, null, null, sanitized, maskedFields);
@@ -148,6 +157,13 @@ namespace OpenFindBearings.Application.Services.ContentModeration
                 }
 
                 var words = await _wordRepository.GetEnabledAsync(cancellationToken);
+                // 改动说明（v1.0.1）：合并正则过大影响编译与匹配，按级别顺序截断并告警
+                const int maxWords = 5000;
+                if (words.Count > maxWords)
+                {
+                    _logger.LogWarning("敏感词加载超过上限，已截断: Total={Total} Kept={Kept}", words.Count, maxWords);
+                    words = words.Take(maxWords).ToList();
+                }
                 var result = new List<(SensitiveWordLevel, Regex)>();
 
                 foreach (var group in words.GroupBy(w => w.Level).OrderBy(g => g.Key))

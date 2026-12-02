@@ -14,8 +14,8 @@ namespace OpenFindBearings.Application.DTOs
         /// <summary>商家名称（列表展示）</summary>
         public string? MerchantName { get; set; }
 
-        /// <summary>寻货单号/型号（详情展示）</summary>
-        public string? PartNumber { get; set; }
+        /// <summary>评价人标识（公开列表匿名评价为空；管理端与本人视图始终下发）</summary>
+        public Guid? ReviewerUserId { get; set; }
 
         /// <summary>评分 1~5</summary>
         public int Rating { get; set; }
@@ -67,21 +67,6 @@ namespace OpenFindBearings.Application.DTOs
 
         /// <summary>剩余可评价天数（0 表示即将到期）</summary>
         public int DaysLeft { get; set; }
-    }
-
-    /// <summary>
-    /// 商家评分摘要（v1.0.0）：不足最少样本数时 Average 为 null。
-    /// </summary>
-    public class MerchantRatingSummaryDto
-    {
-        /// <summary>平均分</summary>
-        public double? Average { get; set; }
-
-        /// <summary>已发布评价条数</summary>
-        public int Count { get; set; }
-
-        /// <summary>高频标签（最多 3 个）</summary>
-        public List<string> TopTags { get; set; } = new();
     }
 
     /// <summary>

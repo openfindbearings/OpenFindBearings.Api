@@ -64,6 +64,9 @@ namespace OpenFindBearings.Application.DTOs
 
         /// <summary>高频评价标签（最多 3 个）</summary>
         public List<string> TopTags { get; set; } = new();
+
+        /// <summary>当前登录用户在该商家待评价的成交数（v1.0.1，未登录恒 0）</summary>
+        public int PendingReviewCount { get; set; }
     }
 
     /// <summary>

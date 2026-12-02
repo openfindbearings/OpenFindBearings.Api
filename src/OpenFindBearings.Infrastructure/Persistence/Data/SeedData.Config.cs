@@ -91,6 +91,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
             ("Review.MaxContentLength", "500", "Review", "评价正文长度上限（字符）", "int", true),
             ("Review.AllowAnonymous", "true", "Review", "是否允许匿名评价", "bool", true),
             ("Review.ReportHideThreshold", "3", "Review", "同一评价被举报达此次数自动转待审", "int", true),
+            // 改动说明（v1.0.1）：L1 高危词累计暂停评价能力（此前只在设计定案，未落配置与实现）
+            ("Review.ViolationScoreThreshold", "3", "Review", "同一用户 L1 高危词命中累计达此次数暂停评价能力（0=关闭）", "int", true),
+            ("Review.ViolationSuspendDays", "7", "Review", "L1 违规累计的滚动窗口与暂停天数", "int", true),
             // 后台账号开通（2026-11-30）：初始密码由 Admin 服务端按此规则生成，认证服务不感知该规则
             ("Admin.InitialPasswordSuffix", "@123456", "Admin", "后台账号初始密码后缀（密码=用户名小写+后缀）；新账号与重置立即生效", "string", true),
         ];

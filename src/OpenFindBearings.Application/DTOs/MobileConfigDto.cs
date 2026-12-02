@@ -47,5 +47,15 @@
         /// 改动说明（v2.10.0 商家金）：Taro 商品置顶支付面板据此显示"个人代付折算"价格
         /// </summary>
         public int MerchantGoldPayRate { get; set; } = 2;
+
+        /// <summary>
+        /// 评价系统总开关（v1.0.1）：关闭后前端隐藏评价入口与评分展示，与服务端查询口径一致
+        /// </summary>
+        public bool ReviewEnabled { get; set; } = true;
+
+        /// <summary>
+        /// 是否允许匿名评价（v1.0.1）：关闭时前端隐藏匿名开关，避免用户误以为匿名
+        /// </summary>
+        public bool ReviewAllowAnonymous { get; set; } = true;
     }
 }

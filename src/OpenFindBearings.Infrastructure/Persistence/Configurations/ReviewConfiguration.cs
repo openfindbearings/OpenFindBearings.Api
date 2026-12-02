@@ -21,7 +21,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
             builder.Property(r => r.MerchantId).IsRequired();
             builder.Property(r => r.ReviewerUserId).IsRequired();
             builder.Property(r => r.Rating).IsRequired();
-            builder.Property(r => r.Content).HasMaxLength(500);
+            // 改动说明（v1.0.1）：列长放宽到 2000，允许运营把 Review.MaxContentLength 调大；
+            // 提交侧仍按配置值（默认 500）校验，列长只是兜底上限
+            builder.Property(r => r.Content).HasMaxLength(2000);
             builder.Property(r => r.Status).IsRequired();
             builder.Property(r => r.ModerationMode).HasMaxLength(20);
             builder.Property(r => r.ModerationRule).HasMaxLength(200);
@@ -82,6 +84,22 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
 
             builder.HasIndex(w => w.Word).IsUnique();
             builder.HasIndex(w => new { w.Level, w.IsEnabled });
+        }
+    }
+
+    /// <summary>
+    /// 评价违规命中表配置（v1.0.1）：按用户与时间窗计数，支撑"累计 L1 命中暂停评价能力"。
+    /// </summary>
+    public class ReviewViolationConfiguration : IEntityTypeConfiguration<ReviewViolation>
+    {
+        /// <summary>违规记录：用户 + 时间索引满足窗口计数</summary>
+        public void Configure(EntityTypeBuilder<ReviewViolation> builder)
+        {
+            builder.ToTable("ReviewViolations");
+            builder.HasKey(v => v.Id);
+            builder.Property(v => v.UserId).IsRequired();
+            builder.Property(v => v.Rule).HasMaxLength(200);
+            builder.HasIndex(v => new { v.UserId, v.CreatedAt });
         }
     }
 }

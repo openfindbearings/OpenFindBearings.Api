@@ -44,6 +44,13 @@ namespace OpenFindBearings.Domain.Entities
         public DateTime? FeedbackAt { get; private set; }
 
         /// <summary>
+        /// 首次谈成时刻（UTC，v1.0.0 评价系统）：评价窗口的唯一锚点。
+        /// 改动说明：FeedbackAt 每次提交回执都会刷新，若用它算评价期限，重复提交回执可无限续期；
+        /// 本字段只在首次 Confirmed 时写入，改判后再谈成也不前移。
+        /// </summary>
+        public DateTime? ConfirmedAt { get; private set; }
+
+        /// <summary>
         /// 首次计分时刻（UTC，v2.19.0 审计修复）：成交只在该时刻所属的牌级有效期内计一次。
         /// 改动说明：原按 FeedbackAt 计数，而重复提交会刷新 FeedbackAt——
         /// 上一期的旧成交可被搬进新有效期继续计分；计分时间一经确立不再随重复提交前移
@@ -115,6 +122,10 @@ Remark = remark.Trim(),
             // 防止把旧有效期内的成交刷新到当前有效期重新计分
             if (isCounted)
                 CountedAt ??= FeedbackAt;
+            // 改动说明（v1.0.0 评价系统）：首次谈成时刻同样只记一次，作为评价窗口锚点；
+            // 与 CountedAt 分开，因为反刷拦截的成交不计分但仍应允许评价
+            if (outcome == SourcingDealOutcome.Confirmed)
+                ConfirmedAt ??= FeedbackAt;
             UpdateTimestamp();
         }
 

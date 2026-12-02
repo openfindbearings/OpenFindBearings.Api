@@ -69,6 +69,9 @@ namespace OpenFindBearings.Domain.Repositories
         /// </summary>
         Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken = default);
 
+        /// <summary>按主键批量读取（v1.0.1 评价列表批量补昵称）</summary>
+        Task<List<User>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
+
         /// <summary>
         /// 获取指定时间后创建的用户数量
         /// </summary>

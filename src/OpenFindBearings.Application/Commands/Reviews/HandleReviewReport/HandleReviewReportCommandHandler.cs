@@ -1,5 +1,7 @@
 ﻿using MediatR;
 using Microsoft.Extensions.Logging;
+using OpenFindBearings.Application.Services;
+using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
 
@@ -12,16 +14,19 @@ namespace OpenFindBearings.Application.Commands.Reviews.HandleReviewReport
     {
         private readonly IReviewReportRepository _reportRepository;
         private readonly ITradeReviewRepository _reviewRepository;
+        private readonly INotificationService _notifications;
         private readonly ILogger<HandleReviewReportCommandHandler> _logger;
 
-        /// <summary>注入举报、评价仓储与日志</summary>
+        /// <summary>注入举报、评价仓储、站内信服务与日志</summary>
         public HandleReviewReportCommandHandler(
             IReviewReportRepository reportRepository,
             ITradeReviewRepository reviewRepository,
+            INotificationService notifications,
             ILogger<HandleReviewReportCommandHandler> logger)
         {
             _reportRepository = reportRepository;
             _reviewRepository = reviewRepository;
+            _notifications = notifications;
             _logger = logger;
         }
 
@@ -47,6 +52,18 @@ namespace OpenFindBearings.Application.Commands.Reviews.HandleReviewReport
                     await _reviewRepository.UpdateAsync(review, cancellationToken);
                 }
             }
+
+            // 改动说明（v1.0.1）：举报处理结果通知举报人（设计 3.7 要求）
+            await _notifications.AddInAppAsync(
+                report.ReporterUserId,
+                Notification.TypeReviewReportHandled,
+                request.Upheld ? "举报已成立" : "举报已处理",
+                request.Upheld
+                    ? "你举报的评价经核查成立，已从公开展示中移除。"
+                    : "经核查，你举报的评价未违反社区规范，暂不下架。",
+                Notification.BizReview,
+                report.ReviewId,
+                cancellationToken);
 
             _logger.LogInformation("举报已处理: ReportId={ReportId} Upheld={Upheld}", report.Id, request.Upheld);
         }

@@ -132,6 +132,10 @@ public class AuditLogMiddleware
         if (path.Contains("/corrections/", StringComparison.OrdinalIgnoreCase) && path.EndsWith("/reject", StringComparison.OrdinalIgnoreCase)) return "RejectCorrection";
         if (path.Contains("/documents/", StringComparison.OrdinalIgnoreCase) && path.EndsWith("/approve", StringComparison.OrdinalIgnoreCase)) return "ApproveDocument";
         if (path.Contains("/documents/", StringComparison.OrdinalIgnoreCase) && path.EndsWith("/reject", StringComparison.OrdinalIgnoreCase)) return "RejectDocument";
+        // 改动说明（v1.0.1 评价系统）：管理端评价动作落精确 action，避免全部记为 Create
+        if (path.Contains("/admin/reviews/", StringComparison.OrdinalIgnoreCase) && path.EndsWith("/moderate", StringComparison.OrdinalIgnoreCase)) return "ModerateReview";
+        if (path.Contains("/admin/review-reports/", StringComparison.OrdinalIgnoreCase) && path.EndsWith("/handle", StringComparison.OrdinalIgnoreCase)) return "HandleReviewReport";
+        if (path.Contains("/admin/sensitive-words", StringComparison.OrdinalIgnoreCase)) return "ManageSensitiveWord";
         return method switch
         {
             "POST" => "Create",

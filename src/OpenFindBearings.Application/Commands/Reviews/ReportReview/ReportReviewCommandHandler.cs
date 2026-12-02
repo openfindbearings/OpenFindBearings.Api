@@ -37,6 +37,14 @@ namespace OpenFindBearings.Application.Commands.Reviews.ReportReview
             var options = await _settings.GetAsync(cancellationToken);
             if (!options.Enabled) throw new InvalidOperationException("评价功能暂未开放");
 
+            // 改动说明（v1.0.1）：端点是 int 强转枚举、说明列 varchar(200)，必须在此校验，
+            // 否则非法枚举值可入库、超长说明会让存库直接 500
+            if (!Enum.IsDefined(request.ReasonType))
+                throw new InvalidOperationException("举报类型不合法");
+            var reason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason.Trim();
+            if (reason is not null && reason.Length > 200)
+                throw new InvalidOperationException("补充说明不能超过 200 字");
+
             var review = await _reviewRepository.GetByIdAsync(request.ReviewId, cancellationToken)
                 ?? throw new InvalidOperationException("评价不存在");
 
@@ -53,7 +61,7 @@ namespace OpenFindBearings.Application.Commands.Reviews.ReportReview
                 throw new InvalidOperationException("你已举报过该评价");
             }
 
-            var report = new ReviewReport(request.ReviewId, request.UserId, request.ReasonType, request.Reason);
+            var report = new ReviewReport(request.ReviewId, request.UserId, request.ReasonType, reason);
             await _reportRepository.AddAsync(report, cancellationToken);
 
             // 达阈值自动转待审，等待人工复核

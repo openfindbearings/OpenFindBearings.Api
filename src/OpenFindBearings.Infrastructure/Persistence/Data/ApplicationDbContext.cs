@@ -93,6 +93,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
         public DbSet<OpenFindBearings.Domain.Entities.ReviewReport> ReviewReports { get; set; }
         public DbSet<OpenFindBearings.Domain.Entities.SensitiveWord> SensitiveWords { get; set; }
 
+        /// <summary>评价违规命中记录（v1.0.1，L1 高危词累计）</summary>
+        public DbSet<OpenFindBearings.Domain.Entities.ReviewViolation> ReviewViolations { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options) { }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

@@ -10,16 +10,16 @@ using OpenFindBearings.Domain.Services;
 namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
 {
     /// <summary>
-    /// 提交评价处理器（v1.0.0 评价系统）。
-    /// 校验顺序：总开关 -> 寻货单归属 -> 已有成交回执 -> 未评过 -> 窗口期 -> 参数合法性 -> 内容机审。
-    /// 内容审核结论决定落库状态：高危拒绝、中低危待审、正常按审核模式发布或待审。
+    /// 提交评价处理器（v1.0.1）。
+    /// 校验顺序：总开关 -> 违规暂停 -> 参数合法性 -> 寻货单归属 -> 谈成回执 -> 未评过 -> 窗口期 -> 内容机审。
+    /// 内容审核结论决定落库状态：高危拒绝（记录违规）、中低危待审、正常按审核模式发布或待审。
     /// </summary>
     public class SubmitReviewCommandHandler : IRequestHandler<SubmitReviewCommand, SubmitReviewResult>
     {
         private readonly ISourcingDemandRepository _demandRepository;
         private readonly ISourcingResponseRepository _responseRepository;
         private readonly ITradeReviewRepository _reviewRepository;
-        private readonly IMerchantRepository _merchantRepository;
+        private readonly IReviewViolationRepository _violationRepository;
         private readonly IContentModerator _moderator;
         private readonly ReviewSettings _settings;
         private readonly ILogger<SubmitReviewCommandHandler> _logger;
@@ -29,7 +29,7 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             ISourcingDemandRepository demandRepository,
             ISourcingResponseRepository responseRepository,
             ITradeReviewRepository reviewRepository,
-            IMerchantRepository merchantRepository,
+            IReviewViolationRepository violationRepository,
             IContentModerator moderator,
             ReviewSettings settings,
             ILogger<SubmitReviewCommandHandler> logger)
@@ -37,7 +37,7 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             _demandRepository = demandRepository;
             _responseRepository = responseRepository;
             _reviewRepository = reviewRepository;
-            _merchantRepository = merchantRepository;
+            _violationRepository = violationRepository;
             _moderator = moderator;
             _settings = settings;
             _logger = logger;
@@ -50,6 +50,20 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             if (!options.Enabled)
             {
                 throw new InvalidOperationException("评价功能暂未开放");
+            }
+
+            // 改动说明（v1.0.1）：L1 高危词累计达阈值时暂停评价能力；
+            // 滚动窗口 = ViolationSuspendDays，阈值命中即拒绝（窗口滑出后自动恢复）
+            if (options.ViolationScoreThreshold > 0)
+            {
+                var since = DateTime.UtcNow.AddDays(-Math.Max(1, options.ViolationSuspendDays));
+                var violationCount = await _violationRepository.CountSinceAsync(request.UserId, since, cancellationToken);
+                if (violationCount >= options.ViolationScoreThreshold)
+                {
+                    _logger.LogWarning("评价能力已暂停: UserId={UserId} Count={Count}", request.UserId, violationCount);
+                    return new SubmitReviewResult(null, "rejected",
+                        $"因近期多次提交违规内容，评价功能已暂停 {options.ViolationSuspendDays} 天");
+                }
             }
 
             // 评分与标签合法性
@@ -82,9 +96,12 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
 
             var responses = await _responseRepository.GetByDemandAsync(request.DemandId, cancellationToken);
             var selected = responses.FirstOrDefault(r => r.Id == demand.SelectedResponseId);
-            if (selected is null || selected.FeedbackAt is null)
+
+            // 改动说明（v1.0.1）：必须"谈成"才能评价——任意回执（没货/加价/拖延/其他）都会写 FeedbackAt，
+            // 原实现只判 FeedbackAt 非空，导致没成交也能给差评
+            if (selected is null || selected.FeedbackOutcome != SourcingDealOutcome.Confirmed)
             {
-                throw new InvalidOperationException("该寻货单尚未完成成交，暂不能评价");
+                throw new InvalidOperationException("该寻货单尚未确认成交，暂不能评价");
             }
 
             // 一单一评
@@ -94,8 +111,13 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
                 throw new InvalidOperationException("该寻货单已评价过");
             }
 
-            // 窗口期
-            var deadline = selected.FeedbackAt.Value.AddDays(options.WindowDays);
+            // 窗口期：以首次谈成时刻为准，重复提交回执不会刷新
+            var anchor = selected.ConfirmedAt ?? selected.FeedbackAt;
+            if (anchor is null)
+            {
+                throw new InvalidOperationException("该寻货单尚未确认成交，暂不能评价");
+            }
+            var deadline = anchor.Value.AddDays(options.WindowDays);
             if (DateTime.UtcNow > deadline)
             {
                 throw new InvalidOperationException($"已超过评价期限（成交后 {options.WindowDays} 天内）");
@@ -112,8 +134,11 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             var outcome = await _moderator.CheckAsync(content, cancellationToken);
             if (outcome.Rejected)
             {
+                // 改动说明（v1.0.1）：先记录违规再正常返回拒绝，工作单元提交后违规留痕不会随异常回滚
+                await _violationRepository.AddAsync(
+                    new ReviewViolation(request.UserId, outcome.HitRule), cancellationToken);
                 _logger.LogWarning("评价提交被高危词拦截: UserId={UserId} Rule={Rule}", request.UserId, outcome.HitRule);
-                throw new InvalidOperationException("内容不符合社区规范，请修改后重新提交");
+                return new SubmitReviewResult(null, "rejected", "内容不符合社区规范，请修改后重新提交");
             }
 
             // 状态判定：命中中低危或 manual 模式一律待审
