@@ -5,6 +5,7 @@ using OpenFindBearings.Application.Extensions;
 using OpenFindBearings.Application.Shared;
 using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Repositories;
+using OpenFindBearings.Domain.Enums;
 
 namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
 {
@@ -23,6 +24,9 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
         private readonly IUserMerchantFollowRepository _followRepository;
         private readonly ITradeReviewRepository _reviewRepository;
         private readonly ReviewSettings _reviewSettings;
+        // 改动说明（v1.0.1）：待评价数需要回看寻货单与成交应答
+        private readonly ISourcingDemandRepository _demandRepository;
+        private readonly ISourcingResponseRepository _responseRepository;
         private readonly ILogger<GetMerchantQueryHandler> _logger;
 
         public GetMerchantQueryHandler(
@@ -34,6 +38,8 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
             // 改动说明（v1.0.0 评价系统）：商家详情展示评分摘要与高频标签
             ITradeReviewRepository reviewRepository,
             ReviewSettings reviewSettings,
+            ISourcingDemandRepository demandRepository,
+            ISourcingResponseRepository responseRepository,
             ILogger<GetMerchantQueryHandler> logger)
         {
             _merchantRepository = merchantRepository;
@@ -43,6 +49,8 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
             _followRepository = followRepository;
             _reviewRepository = reviewRepository;
             _reviewSettings = reviewSettings;
+            _demandRepository = demandRepository;
+            _responseRepository = responseRepository;
             _logger = logger;
         }
 
@@ -71,17 +79,26 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
 
             // 改动说明（v1.0.0 评价系统）：评分摘要与高频标签（不足最少样本数不下发平均分）
             var reviewOptions = await _reviewSettings.GetAsync(cancellationToken);
-            var (ratingCount, ratingAverage) = await _reviewRepository.GetRatingSummaryAsync(request.Id, cancellationToken);
-            dto.RatingCount = ratingCount;
-            dto.RatingAverage = ratingCount >= reviewOptions.MinCountForAverage ? ratingAverage : null;
-            dto.TopTags = (await _reviewRepository.GetTopTagsAsync(request.Id, 3, cancellationToken))
-                .Select(t => t.Tag)
-                .ToList();
+            // 改动说明（v1.0.1）：总开关关闭时评分与标签全部归零，与"入口隐藏、展示隐藏"口径一致
+            if (reviewOptions.Enabled)
+            {
+                var (ratingCount, ratingAverage) = await _reviewRepository.GetRatingSummaryAsync(request.Id, cancellationToken);
+                dto.RatingCount = ratingCount;
+                dto.RatingAverage = ratingCount >= reviewOptions.MinCountForAverage ? ratingAverage : null;
+                dto.TopTags = (await _reviewRepository.GetTopTagsAsync(request.Id, 3, cancellationToken))
+                    .Select(t => t.Tag)
+                    .ToList();
+            }
 
             // 关注状态：仅登录用户查询（未登录恒 false）
             if (request.UserId.HasValue)
             {
                 dto.IsFollowed = await _followRepository.ExistsAsync(request.UserId.Value, request.Id, cancellationToken);
+
+                // 改动说明（v1.0.1）：下发当前用户在该商家的待评价数，详情页可直接引导去评价
+                if (reviewOptions.Enabled)
+                    dto.PendingReviewCount = await CountPendingReviewsAsync(
+                        request.UserId.Value, request.Id, reviewOptions.WindowDays, cancellationToken);
             }
 
             // 成员标记：仅登录用户查一次在职成员关系（非成员/未登录保持 false）；
@@ -121,6 +138,35 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
                 };
             }
             return dto;
+        }
+
+        /// <summary>
+        /// 统计当前用户在某商家名下的待评价成交数（v1.0.1）：
+        /// 口径 = 谈成回执 + 窗口内 + 尚未评价；个人寻货单量级小，逐单判断可读性优先。
+        /// </summary>
+        private async Task<int> CountPendingReviewsAsync(
+            Guid userId, Guid merchantId, int windowDays, CancellationToken cancellationToken)
+        {
+            var demands = await _demandRepository.GetByPublisherAsync(userId, cancellationToken);
+            var count = 0;
+
+            foreach (var demand in demands.Where(d => d.SelectedResponseId.HasValue))
+            {
+                var responses = await _responseRepository.GetByDemandAsync(demand.Id, cancellationToken);
+                var selected = responses.FirstOrDefault(r => r.Id == demand.SelectedResponseId);
+                if (selected is null || selected.MerchantId != merchantId) continue;
+                if (selected.FeedbackOutcome != SourcingDealOutcome.Confirmed) continue;
+
+                var reviewed = await _reviewRepository.GetByDemandAsync(
+                    demand.Id, ReviewDirection.BuyerToMerchant, cancellationToken);
+                if (reviewed is not null) continue;
+
+                var anchor = selected.ConfirmedAt ?? selected.FeedbackAt;
+                if (anchor is null || DateTime.UtcNow > anchor.Value.AddDays(windowDays)) continue;
+                count++;
+            }
+
+            return count;
         }
     }
 }

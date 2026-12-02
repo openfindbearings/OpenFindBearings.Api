@@ -37,6 +37,21 @@ namespace OpenFindBearings.Domain.Repositories
 
         /// <summary>按商家批量取已发布评价（型号详情在售商家行评分用）</summary>
         Task<Dictionary<Guid, (int Count, double? Average)>> GetRatingSummaryBatchAsync(IEnumerable<Guid> merchantIds, CancellationToken cancellationToken = default);
+
+        /// <summary>按主键批量读取（v1.0.1 举报队列避免逐条查询）</summary>
+        Task<List<TradeReview>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default);
+    }
+
+    /// <summary>
+    /// 评价违规命中仓储（v1.0.1）：L1 高危词命中留痕与窗口计数。
+    /// </summary>
+    public interface IReviewViolationRepository
+    {
+        /// <summary>记录一次高危词命中</summary>
+        Task AddAsync(ReviewViolation violation, CancellationToken cancellationToken = default);
+
+        /// <summary>统计某用户在指定时刻之后的高危词命中次数</summary>
+        Task<int> CountSinceAsync(Guid userId, DateTime sinceUtc, CancellationToken cancellationToken = default);
     }
 
     /// <summary>
@@ -70,6 +85,9 @@ namespace OpenFindBearings.Domain.Repositories
     {
         /// <summary>读取全部启用词条（审核匹配用，带缓存由上层负责）</summary>
         Task<List<SensitiveWord>> GetEnabledAsync(CancellationToken cancellationToken = default);
+
+        /// <summary>读取全部词条（含停用，批量导入去重用，避免与唯一索引冲突）</summary>
+        Task<List<SensitiveWord>> GetAllAsync(CancellationToken cancellationToken = default);
 
         /// <summary>分页查询（管理端）</summary>
         Task<(List<SensitiveWord> Items, int Total)> GetPagedAsync(SensitiveWordLevel? level, string? keyword, bool? enabled, int page, int pageSize, CancellationToken cancellationToken = default);

@@ -180,6 +180,14 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
+        public async Task<List<User>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+        {
+            var list = ids.Distinct().ToList();
+            if (list.Count == 0) return new List<User>();
+            return await _context.Users.Where(u => list.Contains(u.Id)).ToListAsync(cancellationToken);
+        }
+
+        /// <inheritdoc/>
         public async Task<int> GetCountSinceAsync(DateTime since, CancellationToken cancellationToken = default)
         {
             return await _context.Users

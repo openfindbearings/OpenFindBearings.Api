@@ -7,7 +7,9 @@ using OpenFindBearings.Domain.Repositories;
 namespace OpenFindBearings.Application.Queries.Reviews.GetMyPendingReviews
 {
     /// <summary>
-    /// 待评价查询处理器（v1.0.0）：遍历本人已关闭的寻货单，筛出有回执且未评价的。
+    /// 待评价查询处理器（v1.0.1）：遍历本人已关闭的寻货单，筛出"谈成且未评价、仍在窗口内"的成交。
+    /// 改动说明：只认 Confirmed 回执——没谈成（无货/加价/拖延/其他）不算可评价的成交；
+    /// 窗口锚点改为首次谈成时刻 ConfirmedAt，重复提交回执不会续期。
     /// 单人寻货单量级在几十条以内，逐单判断可读性优先；数据量上来后可下推为单条 SQL。
     /// </summary>
     public class GetMyPendingReviewsQueryHandler : IRequestHandler<GetMyPendingReviewsQuery, List<PendingReviewDto>>
@@ -49,9 +51,12 @@ namespace OpenFindBearings.Application.Queries.Reviews.GetMyPendingReviews
 
                 var responses = await _responseRepository.GetByDemandAsync(demand.Id, cancellationToken);
                 var selected = responses.FirstOrDefault(r => r.Id == demand.SelectedResponseId);
-                if (selected?.FeedbackAt is null) continue;
+                if (selected?.FeedbackOutcome != SourcingDealOutcome.Confirmed) continue;
 
-                var deadline = selected.FeedbackAt.Value.AddDays(options.WindowDays);
+                var anchor = selected.ConfirmedAt ?? selected.FeedbackAt;
+                if (anchor is null) continue;
+
+                var deadline = anchor.Value.AddDays(options.WindowDays);
                 var daysLeft = (int)Math.Floor((deadline - DateTime.UtcNow).TotalDays);
                 if (daysLeft < 0) continue;
 
@@ -63,7 +68,7 @@ namespace OpenFindBearings.Application.Queries.Reviews.GetMyPendingReviews
                     Brand = demand.Brand,
                     MerchantId = selected.MerchantId,
                     MerchantName = merchant?.Name,
-                    FeedbackAt = selected.FeedbackAt,
+                    FeedbackAt = anchor,
                     DaysLeft = daysLeft
                 });
             }

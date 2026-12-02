@@ -75,6 +75,15 @@ namespace OpenFindBearings.Application.Queries.Mobile.GetMobileConfig
             if (goldRate != null && int.TryParse(goldRate.Value, out var rate) && rate > 0)
                 result.MerchantGoldPayRate = rate;
 
+            // 改动说明（v1.0.1 评价系统）：总开关与匿名开关下发，前端据此隐藏入口与匿名选择
+            var reviewEnabled = configs.FirstOrDefault(c => c.Key == "Review.Enabled");
+            if (reviewEnabled != null && bool.TryParse(reviewEnabled.Value, out var reviewOn))
+                result.ReviewEnabled = reviewOn;
+
+            var allowAnonymous = configs.FirstOrDefault(c => c.Key == "Review.AllowAnonymous");
+            if (allowAnonymous != null && bool.TryParse(allowAnonymous.Value, out var anonymousOn))
+                result.ReviewAllowAnonymous = anonymousOn;
+
             return result;
         }
     }

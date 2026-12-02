@@ -95,6 +95,8 @@ namespace OpenFindBearings.Infrastructure
         services.AddScoped<OpenFindBearings.Domain.Repositories.ITradeReviewRepository, TradeReviewRepository>();
         services.AddScoped<OpenFindBearings.Domain.Repositories.IReviewReportRepository, ReviewReportRepository>();
         services.AddScoped<OpenFindBearings.Domain.Repositories.ISensitiveWordRepository, SensitiveWordRepository>();
+        // v1.0.1 评价系统：L1 高危词命中留痕（累计违规暂停评价能力）
+        services.AddScoped<OpenFindBearings.Domain.Repositories.IReviewViolationRepository, ReviewViolationRepository>();
         services.AddScoped<ISourcingResponseRepository, SourcingResponseRepository>();
         // 改动说明（v2.18.0 T1 会话）：撮合会话仓储（会话容器 + 消息，未读按已读水位实时推算）
         services.AddScoped<ISourcingConversationRepository, SourcingConversationRepository>();

@@ -120,14 +120,18 @@ public class GetMerchantsByBearingQueryHandler : IRequestHandler<GetMerchantsByB
         if (paged.Count > 0)
         {
             var reviewOptions = await _reviewSettings.GetAsync(cancellationToken);
-            var summaries = await _reviewRepository.GetRatingSummaryBatchAsync(
-                paged.Select(x => x.MerchantId), cancellationToken);
-            foreach (var item in paged)
+            // 改动说明（v1.0.1）：总开关关闭时不展示评分，避免"列表已隐藏、行上还有星级"的口径漂移
+            if (reviewOptions.Enabled)
             {
-                if (!summaries.TryGetValue(item.MerchantId, out var summary)) continue;
-                item.RatingCount = summary.Count;
-                // 不足最少样本数时不下发平均分，避免 1 条 1 星毁店
-                item.RatingAverage = summary.Count >= reviewOptions.MinCountForAverage ? summary.Average : null;
+                var summaries = await _reviewRepository.GetRatingSummaryBatchAsync(
+                    paged.Select(x => x.MerchantId), cancellationToken);
+                foreach (var item in paged)
+                {
+                    if (!summaries.TryGetValue(item.MerchantId, out var summary)) continue;
+                    item.RatingCount = summary.Count;
+                    // 不足最少样本数时不下发平均分，避免 1 条 1 星毁店
+                    item.RatingAverage = summary.Count >= reviewOptions.MinCountForAverage ? summary.Average : null;
+                }
             }
         }
 

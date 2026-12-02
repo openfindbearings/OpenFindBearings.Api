@@ -66,6 +66,11 @@ namespace OpenFindBearings.Api.Endpoints
                     request.Content,
                     request.IsAnonymous));
 
+                // 改动说明（v1.0.1）：高危词拒绝/违规暂停以正常结果返回（违规留痕需先提交），
+                // 端点再转换为 400，保持前端"提交失败"提示契约
+                if (result.Status == "rejected")
+                    return ApiResponseHelper.BadRequest(result.Message ?? "内容不符合社区规范，请修改后重新提交", httpContext: httpContext);
+
                 return ApiResponseHelper.Ok(result, httpContext: httpContext);
             })
             .WithName("SubmitReview")
