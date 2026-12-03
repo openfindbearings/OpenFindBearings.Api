@@ -71,9 +71,29 @@ namespace OpenFindBearings.Application.Queries.Queries
             // 改动说明（v1.59.17）：下发默认商户，供移动端商户 Tab 直达与多设备一致
             var preference = await _userPreferenceRepository.GetByUserIdAsync(user.Id, cancellationToken);
             dto.DefaultMerchantId = preference?.DefaultMerchantId;
+            // 改动说明（v1.59.33）：下发我的页快捷卡片；null 交前端用默认组合，空数组表示用户清空
+            dto.MyGridKeys = ParseGridKeys(preference?.MyGridKeys);
             dto.UserType = user.IsGuest ? "Guest" : (user.IsAdmin ? "Admin" : (members.Count > 0 ? "MerchantStaff" : "Individual"));
 
             return dto;
+        }
+
+        /// <summary>
+        /// 解析快捷卡片 JSON（v1.59.33）：空串返回 null（前端用默认组合），
+        /// 非法 JSON 同样返回 null，避免脏数据让整个 profile 查询失败
+        /// </summary>
+        /// <param name="json">UserPreference.MyGridKeys 原始值</param>
+        private static List<string>? ParseGridKeys(string? json)
+        {
+            if (string.IsNullOrWhiteSpace(json)) return null;
+            try
+            {
+                return System.Text.Json.JsonSerializer.Deserialize<List<string>>(json);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return null;
+            }
         }
     }
 }

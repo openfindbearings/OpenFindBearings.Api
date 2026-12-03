@@ -3136,6 +3136,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("MyGridKeys")
+                        .HasColumnType("text");
+
                     b.Property<string>("PreferredBearingTypeIds")
                         .HasColumnType("text");
 
