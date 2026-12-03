@@ -49,6 +49,12 @@ namespace OpenFindBearings.Domain.Entities
         public Guid? DefaultMerchantId { get; private set; }
 
         /// <summary>
+        /// 我的页快捷卡片（v1.59.33）：JSON 字符串数组，null 表示从未设置（前端用默认 7 个），
+        /// 空数组表示用户显式清空（我的页只留「全部功能」）
+        /// </summary>
+        public string? MyGridKeys { get; private set; }
+
+        /// <summary>
         /// 是否接收邮件通知
         /// </summary>
         public bool EmailNotificationEnabled { get; private set; } = true;
@@ -80,6 +86,17 @@ namespace OpenFindBearings.Domain.Entities
         public void SetDefaultMerchant(Guid? merchantId)
         {
             DefaultMerchantId = merchantId;
+            UpdateTimestamp();
+        }
+
+        /// <summary>
+        /// 设置我的页快捷卡片（v1.59.33）；调用方负责去重与数量校验
+        /// </summary>
+        /// <param name="gridKeys">功能键列表（保持用户选择顺序）</param>
+        public void SetMyGridKeys(IReadOnlyList<string> gridKeys)
+        {
+            // 空列表序列化为 "[]"，与从未设置的 null 语义区分
+            MyGridKeys = System.Text.Json.JsonSerializer.Serialize(gridKeys);
             UpdateTimestamp();
         }
 

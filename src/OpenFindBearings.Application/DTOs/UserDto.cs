@@ -64,6 +64,11 @@ namespace OpenFindBearings.Application.DTOs
         /// <summary>默认商户 Id（v1.59.17）：商户 Tab 直达与冷启动优先级使用，未设置为 null</summary>
     public Guid? DefaultMerchantId { get; set; }
 
+    /// <summary>
+    /// 我的页快捷卡片（v1.59.33）：null 表示从未设置（前端用默认组合），空数组表示用户清空
+    /// </summary>
+    public List<string>? MyGridKeys { get; set; }
+
     public int FavoriteCount { get; set; }
 
         /// <summary>

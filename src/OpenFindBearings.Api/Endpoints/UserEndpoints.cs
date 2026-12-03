@@ -18,6 +18,7 @@ using OpenFindBearings.Application.Commands.History.RecordMerchantView;
 using OpenFindBearings.Application.Commands.Feedback.SubmitFeedback;
 using OpenFindBearings.Application.Commands.Users.UpdateUserProfile;
 using OpenFindBearings.Application.Commands.Users.SetDefaultMerchant;
+using OpenFindBearings.Application.Commands.Users.SetMyGridKeys;
 using OpenFindBearings.Application.Commands.Users.DeactivateUser;
 using OpenFindBearings.Application.Queries.Corrections.GetCorrectableFields;
 using OpenFindBearings.Application.Queries.Corrections.GetMyCorrectionDetail;
@@ -204,6 +205,34 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("SetDefaultMerchant")
             .WithSummary("设置默认商户")
             .WithDescription("只能设置自己为在职成员的商户；结果通过 GET /api/me/profile 的 defaultMerchantId 下发");
+
+            /// <summary>
+            /// 保存我的页快捷卡片（v1.59.33）
+            /// 最多 7 个功能键，空列表表示清空（我的页只保留「全部功能」）；结果通过 GET /api/me/profile 的 myGridKeys 下发。
+            /// </summary>
+            group.MapPut("/my-grid-keys", async (
+                SetMyGridKeysRequest request,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] IMediator mediator,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                try
+                {
+                    var saved = await mediator.Send(new SetMyGridKeysCommand(
+                        currentUser.UserId.Value, request.Keys ?? new List<string>()));
+                    return ApiResponseHelper.Ok(new { myGridKeys = saved }, httpContext: httpContext);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return ApiResponseHelper.BadRequest(ex.Message, httpContext: httpContext);
+                }
+            })
+            .WithName("SetMyGridKeys")
+            .WithSummary("保存我的页快捷卡片")
+            .WithDescription("最多 7 个功能键，空列表表示清空；未知功能键由前端过滤，服务端只校验格式与数量");
             #endregion
 
             // ============ 1.2 轴承收藏 ============
@@ -954,4 +983,7 @@ namespace OpenFindBearings.Api.Endpoints
 
     /// <summary>设置默认商户请求体（v1.59.17）：仅需商户 Id，用户身份取自令牌</summary>
     public record SetDefaultMerchantRequest(Guid MerchantId);
+
+/// <summary>保存我的页快捷卡片请求（v1.59.33）；null 视同空列表</summary>
+public record SetMyGridKeysRequest(List<string>? Keys);
 }
