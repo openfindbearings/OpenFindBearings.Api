@@ -48,7 +48,7 @@ namespace OpenFindBearings.Infrastructure.Services
                     m.Bearing?.PartNumber ?? "未命名型号",
                     m.ImageUrls.Length > 0 ? m.ImageUrls[0] : m.Bearing?.Image2DUrl,
                     ProductPriceMode.Cash, m.NumericPrice, null, null, null,
-                    true, pinned ? 0 : 10, m.UpdatedAt ?? m.CreatedAt);
+                    true, pinned ? 0 : 100, m.UpdatedAt ?? m.CreatedAt);
                 await _context.Set<Offer>().AddAsync(offer, cancellationToken);
                 count++;
             }
@@ -64,7 +64,8 @@ namespace OpenFindBearings.Infrastructure.Services
                 var kind = p.Kind == ProductKind.Physical ? OfferKind.Physical : OfferKind.Service;
                 var seller = p.IssuerType == ProductIssuerType.Platform
                     ? OfferSellerType.Platform : OfferSellerType.Merchant;
-                var weight = kind == OfferKind.Physical ? 20 : 30;
+                // 排序分层：实物商品 1000+排序、服务权益 2000+排序，同层按商品 SortOrder 升序
+                var weight = kind == OfferKind.Physical ? 1000 + p.SortOrder : 2000 + p.SortOrder;
                 var stock = p.Stock < 0 ? (int?)null : Math.Max(p.Stock - p.SoldCount, 0);
 
                 var offer = Offer.Create(
@@ -111,14 +112,14 @@ namespace OpenFindBearings.Infrastructure.Services
             {
                 var offer = Offer.Create(OfferSourceType.Bearing, m.Id, OfferSellerType.Merchant, OfferKind.Bearing,
                     title, cover, ProductPriceMode.Cash, m.NumericPrice, null, null, null,
-                    true, pinned ? 0 : 10, m.UpdatedAt ?? m.CreatedAt);
+                    true, pinned ? 0 : 100, m.UpdatedAt ?? m.CreatedAt);
                 await _context.Set<Offer>().AddAsync(offer, cancellationToken);
             }
             else
             {
                 existing.Sync(OfferSourceType.Bearing, m.Id, OfferSellerType.Merchant, OfferKind.Bearing,
                     title, cover, ProductPriceMode.Cash, m.NumericPrice, null, null, null,
-                    true, pinned ? 0 : 10, m.UpdatedAt ?? m.CreatedAt);
+                    true, pinned ? 0 : 100, m.UpdatedAt ?? m.CreatedAt);
             }
             await _context.SaveChangesAsync(cancellationToken);
         }
@@ -144,7 +145,8 @@ namespace OpenFindBearings.Infrastructure.Services
             var kind = p.Kind == ProductKind.Physical ? OfferKind.Physical : OfferKind.Service;
             var seller = p.IssuerType == ProductIssuerType.Platform
                 ? OfferSellerType.Platform : OfferSellerType.Merchant;
-            var weight = kind == OfferKind.Physical ? 20 : 30;
+            // 排序分层：实物商品 1000+排序、服务权益 2000+排序，同层按商品 SortOrder 升序
+                var weight = kind == OfferKind.Physical ? 1000 + p.SortOrder : 2000 + p.SortOrder;
             var stock = p.Stock < 0 ? (int?)null : Math.Max(p.Stock - p.SoldCount, 0);
 
             if (existing == null)
