@@ -70,6 +70,18 @@ namespace OpenFindBearings.Infrastructure.Services
                     _logger.LogError(ex, "货架投影每日重建失败");
                 }
 
+                // 增量对账（v3.0.0）：过期置顶降级 + 来源变更补偿，覆盖不经过商城写端点的写入路径
+                try
+                {
+                    using var reconcileScope = _scopeFactory.CreateScope();
+                    var projection = reconcileScope.ServiceProvider.GetRequiredService<OfferProjectionService>();
+                    await projection.ReconcileAsync(stoppingToken);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "货架投影增量对账失败");
+                }
+
                 await Task.Delay(TickInterval, stoppingToken);
             }
         }

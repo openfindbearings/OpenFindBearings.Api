@@ -266,7 +266,15 @@ namespace OpenFindBearings.Api.Endpoints
                     string.IsNullOrWhiteSpace(req.Icon) ? "gift" : req.Icon.Trim(),
                     req.PointPrice, req.DurationHours, req.Stock, req.SortOrder, req.TargetKind);
                 await repo.AddAsync(product, httpContext.RequestAborted);
-                await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+                try
+                {
+                    await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+                }
+                catch (Microsoft.EntityFrameworkCore.DbUpdateException)
+                {
+                    // 并发创建同名 Key：唯一索引兜底，转业务错误而不是 500
+                    return ApiResponseHelper.BadRequest("商品 Key 已存在", httpContext: httpContext);
+                }
                 // v3.0.0 货架投影：新建即上架
                 await projection.SyncProductAsync(product.Id, httpContext.RequestAborted);
                 return ApiResponseHelper.Ok(new { id = product.Id }, "已创建", httpContext);
