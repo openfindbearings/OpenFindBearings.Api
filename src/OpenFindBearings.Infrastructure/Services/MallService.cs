@@ -24,6 +24,8 @@ namespace OpenFindBearings.Infrastructure.Services
 
         private readonly IProductRepository _items;
         private readonly IProductOrderRepository _orders;
+        // v3.0.0 履约域：服务权益购买后写持有记录
+        private readonly IUserBenefitRepository _benefits;
         private readonly IMerchantBearingRepository _bearings;
         private readonly IMerchantMemberRepository _members;
         private readonly IMerchantRepository _merchants;
@@ -46,6 +48,7 @@ namespace OpenFindBearings.Infrastructure.Services
         public MallService(
             IProductRepository items,
             IProductOrderRepository orders,
+            IUserBenefitRepository benefits,
             IMerchantBearingRepository bearings,
             IMerchantMemberRepository members,
             IMerchantRepository merchants,
@@ -63,6 +66,7 @@ namespace OpenFindBearings.Infrastructure.Services
         {
             _items = items;
             _orders = orders;
+            _benefits = benefits;
             _bearings = bearings;
             _members = members;
             _merchants = merchants;
@@ -124,7 +128,8 @@ namespace OpenFindBearings.Infrastructure.Services
             var now = DateTime.UtcNow;
             var price = item.PointsPrice;
 
-            if (item.Kind != ProductKind.Service)
+            // v3.0.0：当前仅置顶卡（服务 + 时长 + 目标类型）走即时履约；次数包等其他服务类暂未开放
+            if (item.Kind != ProductKind.Service || !item.DurationHours.HasValue || !item.TargetKind.HasValue)
                 return new RedeemResult(false, "该权益即将上线，敬请期待", null, 0, null);
 
             // 改动说明（v2.10.0 置顶卡拆双对象）：商品置顶=商家经营权益（商家金定价、
@@ -238,6 +243,14 @@ namespace OpenFindBearings.Infrastructure.Services
 
                 item.ConsumeStock();
                 await _items.UpdateAsync(item, cancellationToken);
+
+                // v3.0.0 履约域：记录权益持有（时长型，起止与置顶一致），与订单同事务提交
+                if (pinnedUntil.HasValue)
+                {
+                    var benefit = UserBenefit.Create(userId, item, order.Id, targetRef, now, pinnedUntil, null);
+                    await _benefits.AddAsync(benefit, cancellationToken);
+                }
+
                 await _unitOfWork.SaveChangesAsync(cancellationToken);
 
                 // v3.0.0 货架投影：商品置顶后即时更新排序权重（投影失败不阻断兑换，每日重建兜底）

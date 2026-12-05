@@ -35,7 +35,8 @@ namespace OpenFindBearings.Infrastructure.Services
             // 轴承货源：未下架且审核通过
             var bearings = await _context.Set<MerchantBearing>()
                 .Include(m => m.Bearing)
-                .Where(m => m.SaleState != SaleState.OffShelf
+                .Where(m => m.IsActive
+                    && m.SaleState != SaleState.OffShelf
                     && m.ReviewStatus == ListingReviewStatus.Approved)
                 .ToListAsync(cancellationToken);
 
@@ -89,7 +90,8 @@ namespace OpenFindBearings.Infrastructure.Services
                 .FirstOrDefaultAsync(x => x.Id == merchantBearingId, cancellationToken);
             if (m == null) return;
 
-            var sellable = m.SaleState != SaleState.OffShelf
+            var sellable = m.IsActive
+                && m.SaleState != SaleState.OffShelf
                 && m.ReviewStatus == ListingReviewStatus.Approved;
             var existing = await _context.Set<Offer>()
                 .FirstOrDefaultAsync(o => o.SourceType == OfferSourceType.Bearing && o.SourceId == merchantBearingId,

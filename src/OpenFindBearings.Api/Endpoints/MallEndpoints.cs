@@ -253,6 +253,9 @@ namespace OpenFindBearings.Api.Endpoints
                     return ApiResponseHelper.BadRequest("商品 Key 与名称必填", httpContext: httpContext);
                 if (req.PointPrice < 0 || req.Stock == 0)
                     return ApiResponseHelper.BadRequest("积分价不得为负，库存不得为 0（-1 表示不限）", httpContext: httpContext);
+                // v3.0.0：当前服务类只支持置顶卡（需时长），无时长的服务商品兑换时无法履约
+                if (!req.DurationHours.HasValue || req.DurationHours.Value <= 0)
+                    return ApiResponseHelper.BadRequest("服务商品须配置有效时长（小时）", httpContext: httpContext);
 
                 var key = req.Key.Trim();
                 var all = await repo.GetAllAsync(httpContext.RequestAborted);

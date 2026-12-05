@@ -54,7 +54,7 @@ namespace OpenFindBearings.Infrastructure.Services
             {
                 try
                 {
-                    var nowLocal = DateTime.UtcNow.AddHours(8);
+                    var nowLocal = OpenFindBearings.Domain.Services.BusinessClock.Now;
                     var todayKey = nowLocal.ToString("yyyy-MM-dd");
                     if (nowLocal.Hour == RebuildHour && _lastRunDate != todayKey)
                     {
