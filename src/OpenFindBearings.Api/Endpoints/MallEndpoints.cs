@@ -3,6 +3,7 @@ using OpenFindBearings.Api.Extensions;
 using OpenFindBearings.Api.Helpers;
 using OpenFindBearings.Api.Services;
 using OpenFindBearings.Application.Services;
+using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
 
@@ -240,6 +241,37 @@ namespace OpenFindBearings.Api.Endpoints
             // ============ Admin 端（目录管理，复用 system.manage 免新增权限迁移） ============
             var admin = app.MapGroup("/api/admin/mall").RequireAuthorization();
 
+            /// <summary>新增平台服务商品（v3.0.0）：置顶卡/次数包等，Key 全局唯一、免审直接上架</summary>
+            admin.MapPost("/items", async (
+                [FromBody] CreateProductRequest req,
+                [FromServices] IProductRepository repo,
+                [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork unitOfWork,
+                [FromServices] OpenFindBearings.Infrastructure.Services.OfferProjectionService projection,
+                HttpContext httpContext) =>
+            {
+                if (string.IsNullOrWhiteSpace(req.Key) || string.IsNullOrWhiteSpace(req.Name))
+                    return ApiResponseHelper.BadRequest("商品 Key 与名称必填", httpContext: httpContext);
+                if (req.PointPrice < 0 || req.Stock == 0)
+                    return ApiResponseHelper.BadRequest("积分价不得为负，库存不得为 0（-1 表示不限）", httpContext: httpContext);
+
+                var key = req.Key.Trim();
+                var all = await repo.GetAllAsync(httpContext.RequestAborted);
+                if (all.Any(p => p.Key == key))
+                    return ApiResponseHelper.BadRequest("商品 Key 已存在", httpContext: httpContext);
+
+                var product = Product.CreateService(key, req.Name.Trim(), req.Description?.Trim() ?? "",
+                    string.IsNullOrWhiteSpace(req.Icon) ? "gift" : req.Icon.Trim(),
+                    req.PointPrice, req.DurationHours, req.Stock, req.SortOrder, req.TargetKind);
+                await repo.AddAsync(product, httpContext.RequestAborted);
+                await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+                // v3.0.0 货架投影：新建即上架
+                await projection.SyncProductAsync(product.Id, httpContext.RequestAborted);
+                return ApiResponseHelper.Ok(new { id = product.Id }, "已创建", httpContext);
+            })
+            .WithName("AdminCreateProduct")
+            .WithSummary("新增服务商品")
+            .RequirePermission("system.manage");
+
             /// <summary>商品目录全量（含停用）</summary>
             admin.MapGet("/items", async (
                 [FromServices] IProductRepository repo,
@@ -437,11 +469,15 @@ namespace OpenFindBearings.Api.Endpoints
     /// <summary>通用原因请求体（驳回/争议退款）</summary>
     public record RejectRequest(string? Reason);
 
-    /// <summary>Admin 编辑商品请求体</summary>
+    /// <summary>Admin 编辑商品请求体（v3.0.0 移除闪购字段）</summary>
     public record UpdateProductRequest(
         string Name, string Description, string Icon, int PointPrice,
-        int? FlashPrice, DateTime? FlashStart, DateTime? FlashEnd,
         int? DurationHours, int Stock, bool Enabled, int SortOrder,
         // 改动说明（v2.10.0 寻货置顶）：置顶对象类型（1=商品/2=需求）可编辑
         int TargetKind = 1);
+
+    /// <summary>Admin 新增服务商品请求体（v3.0.0）</summary>
+    public record CreateProductRequest(
+        string Key, string Name, string? Description, string? Icon,
+        int PointPrice, int? DurationHours, int Stock, int SortOrder, int TargetKind = 1);
 }
