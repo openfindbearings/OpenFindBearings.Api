@@ -46,7 +46,7 @@ namespace OpenFindBearings.Infrastructure.Services
                 var offer = Offer.Create(
                     OfferSourceType.Bearing, m.Id, OfferSellerType.Merchant, OfferKind.Bearing,
                     m.Bearing?.PartNumber ?? "未命名型号",
-                    m.ImageUrls.Length > 0 ? m.ImageUrls[0] : m.Bearing?.Image2DUrl,
+                    m.ImageUrls is { Length: > 0 } ? m.ImageUrls[0] : m.Bearing?.Image2DUrl,
                     ProductPriceMode.Cash, m.NumericPrice, null, null, null,
                     true, pinned ? 0 : 100, m.UpdatedAt ?? m.CreatedAt);
                 await _context.Set<Offer>().AddAsync(offer, cancellationToken);
@@ -106,7 +106,7 @@ namespace OpenFindBearings.Infrastructure.Services
 
             var pinned = m.PinnedUntil.HasValue && m.PinnedUntil.Value > DateTime.UtcNow;
             var title = m.Bearing?.PartNumber ?? "未命名型号";
-            var cover = m.ImageUrls.Length > 0 ? m.ImageUrls[0] : m.Bearing?.Image2DUrl;
+            var cover = m.ImageUrls is { Length: > 0 } ? m.ImageUrls[0] : m.Bearing?.Image2DUrl;
 
             if (existing == null)
             {
