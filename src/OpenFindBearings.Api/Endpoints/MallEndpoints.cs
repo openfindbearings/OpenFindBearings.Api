@@ -56,6 +56,37 @@ namespace OpenFindBearings.Api.Endpoints
             .WithSummary("统一货架");
 
             /// <summary>
+            /// 货架详情（v3.0.0）：按 OfferId 取单条，匿名可读。
+            /// </summary>
+            group.MapGet("/offers/{id:guid}", async (
+                Guid id,
+                [FromServices] IOfferRepository offers,
+                HttpContext httpContext) =>
+            {
+                var offer = await offers.GetByIdAsync(id, httpContext.RequestAborted);
+                if (offer == null || !offer.Sellable)
+                    return ApiResponseHelper.NotFound("货架条目不存在或已下架", httpContext);
+                return ApiResponseHelper.Ok(new
+                {
+                    offerId = offer.Id,
+                    sourceType = (int)offer.SourceType,
+                    sourceId = offer.SourceId,
+                    sellerType = (int)offer.SellerType,
+                    kind = (int)offer.Kind,
+                    title = offer.Title,
+                    coverImage = offer.CoverImage,
+                    priceMode = (int)offer.PriceMode,
+                    cashPrice = offer.CashPrice,
+                    pointsPrice = offer.PointsPrice,
+                    pointsDeductCap = offer.PointsDeductCap,
+                    stock = offer.Stock
+                }, httpContext: httpContext);
+            })
+            .AllowAnonymous()
+            .WithName("GetMallOffer")
+            .WithSummary("货架详情");
+
+            /// <summary>
             /// 商城目录：生效价（闪购窗口内自动取闪购价）+ 库存态 + 当前余额（三态按钮依据）
             /// </summary>
             group.MapGet("/items", async (

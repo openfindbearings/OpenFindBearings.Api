@@ -32,6 +32,24 @@ namespace OpenFindBearings.Infrastructure.Services
         /// <summary>后台循环：每小时对业务日 04:00 执行一次全量重建</summary>
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
+            // v3.0.0 启动自检：货架为空（首次部署或迁移后）立即重建一次，避免商城空白
+            try
+            {
+                using var bootScope = _scopeFactory.CreateScope();
+                var projection = bootScope.ServiceProvider.GetRequiredService<OfferProjectionService>();
+                var offers = bootScope.ServiceProvider.GetRequiredService<OpenFindBearings.Domain.Repositories.IOfferRepository>();
+                var (_, total) = await offers.GetPagedAsync(null, null, 1, 1, stoppingToken);
+                if (total == 0)
+                {
+                    await projection.RebuildAllAsync(stoppingToken);
+                    _logger.LogInformation("货架为空，启动时已完成首次投影重建");
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "货架投影启动自检失败");
+            }
+
             while (!stoppingToken.IsCancellationRequested)
             {
                 try
