@@ -78,10 +78,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
         public DbSet<AchievementUnlock> AchievementUnlocks { get; set; }
 
         // v2.3.0 商城虚拟权益：商品目录 + 兑换订单
-        public DbSet<MallItem> MallItems { get; set; }
-        public DbSet<MallOrder> MallOrders { get; set; }
-
-        // v3.0.0 商品域：商品目录、商品订单、权益持有、货架投影（替代 MallItems/MallOrders，批次二下线旧表）
+        // v3.0.0 商品域：商品目录、商品订单、权益持有、货架投影（替代原 MallItems/MallOrders）
         public DbSet<Product> Products { get; set; }
         public DbSet<ProductOrder> ProductOrders { get; set; }
         public DbSet<UserBenefit> UserBenefits { get; set; }

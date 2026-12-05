@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using OpenFindBearings.Api.Extensions;
 using OpenFindBearings.Api.Helpers;
 using OpenFindBearings.Api.Services;
@@ -21,6 +21,39 @@ namespace OpenFindBearings.Api.Endpoints
         {
             // ============ 用户端（登录用户） ============
             var group = app.MapGroup("/api/mall").RequireAuthorization();
+
+            /// <summary>
+            /// 统一货架（v3.0.0）：跨轴承货源与商品目录，卡片按 kind 区分，匿名可访问。
+            /// </summary>
+            group.MapGet("/offers", async (
+                [FromServices] IOfferRepository offers,
+                [FromQuery] int? kind,
+                [FromQuery] int? sellerType,
+                [FromQuery] int? page,
+                [FromQuery] int? pageSize,
+                HttpContext httpContext) =>
+            {
+                var p = page is null or <= 0 ? 1 : page.Value;
+                var ps = pageSize is null or <= 0 or > 50 ? 20 : pageSize.Value;
+                var (items, total) = await offers.GetPagedAsync(kind, sellerType, p, ps, httpContext.RequestAborted);
+                return ApiResponseHelper.Paged(items.Select(o => new
+                {
+                    offerId = o.Id,
+                    sourceType = (int)o.SourceType,
+                    sellerType = (int)o.SellerType,
+                    kind = (int)o.Kind,
+                    title = o.Title,
+                    coverImage = o.CoverImage,
+                    priceMode = (int)o.PriceMode,
+                    cashPrice = o.CashPrice,
+                    pointsPrice = o.PointsPrice,
+                    pointsDeductCap = o.PointsDeductCap,
+                    stock = o.Stock
+                }).ToList(), total, p, ps, httpContext);
+            })
+            .AllowAnonymous()
+            .WithName("GetMallOffers")
+            .WithSummary("统一货架");
 
             /// <summary>
             /// 商城目录：生效价（闪购窗口内自动取闪购价）+ 库存态 + 当前余额（三态按钮依据）
@@ -47,7 +80,7 @@ namespace OpenFindBearings.Api.Endpoints
                         price = i.Price,
                         originalPrice = i.OriginalPrice,
                         flashing = i.Flashing,
-                        flashEnd = i.FlashEnd,
+                        flashEnd = (DateTime?)null,
                         durationHours = i.DurationHours,
                         stock = i.Stock,
                         soldCount = i.SoldCount,
@@ -178,7 +211,7 @@ namespace OpenFindBearings.Api.Endpoints
 
             /// <summary>商品目录全量（含停用）</summary>
             admin.MapGet("/items", async (
-                [FromServices] IMallItemRepository repo,
+                [FromServices] IProductRepository repo,
                 HttpContext httpContext) =>
             {
                 var items = await repo.GetAllAsync();
@@ -189,11 +222,11 @@ namespace OpenFindBearings.Api.Endpoints
                     name = i.Name,
                     description = i.Description,
                     icon = i.Icon,
-                    category = (int)i.Category,
-                    pointPrice = i.PointPrice,
-                    flashPrice = i.FlashPrice,
-                    flashStart = i.FlashStart,
-                    flashEnd = i.FlashEnd,
+                    kind = (int)i.Kind,
+                    pointsPrice = i.PointsPrice,
+                    flashPrice = (int?)null,
+                    flashStart = (DateTime?)null,
+                    flashEnd = (DateTime?)null,
                     durationHours = i.DurationHours,
                     stock = i.Stock,
                     soldCount = i.SoldCount,
@@ -210,9 +243,10 @@ namespace OpenFindBearings.Api.Endpoints
             /// <summary>编辑商品（价格/闪购窗口/库存/时长/上下架/文案/排序；Key 与类别不可改）</summary>
             admin.MapPut("/items/{id:guid}", async (
                 Guid id,
-                [FromBody] UpdateMallItemRequest req,
-                [FromServices] IMallItemRepository repo,
+                [FromBody] UpdateProductRequest req,
+                [FromServices] IProductRepository repo,
                 [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork unitOfWork,
+                [FromServices] OpenFindBearings.Infrastructure.Services.OfferProjectionService projection,
                 HttpContext httpContext) =>
             {
                 var item = await repo.GetByIdAsync(id);
@@ -220,11 +254,12 @@ namespace OpenFindBearings.Api.Endpoints
                     return ApiResponseHelper.NotFound("商品不存在", httpContext);
 
                 item.Update(req.Name, req.Description, req.Icon, req.PointPrice,
-                    req.FlashPrice, req.FlashStart, req.FlashEnd,
                     req.DurationHours, req.Stock, req.Enabled, req.SortOrder, req.TargetKind);
                 await repo.UpdateAsync(item);
                 // 端点直连仓储不走 MediatR 管道，必须显式提交（与积分规则 PUT 同模式）
                 await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+                // v3.0.0 货架投影：改价/上下架即时同步
+                await projection.SyncProductAsync(item.Id, httpContext.RequestAborted);
                 return ApiResponseHelper.Ok(new { id = item.Id }, "已保存", httpContext);
             })
             .WithName("AdminUpdateMallItem")
@@ -235,11 +270,11 @@ namespace OpenFindBearings.Api.Endpoints
 
             /// <summary>待审礼品队列（含归属商户名供审核参考）</summary>
             admin.MapGet("/gifts/pending", async (
-                [FromServices] IMallItemRepository repo,
+                [FromServices] IProductRepository repo,
                 [FromServices] IMerchantRepository merchants,
                 HttpContext httpContext) =>
             {
-                var items = await repo.GetPendingGiftsAsync();
+                var items = await repo.GetPendingAsync();
                 var ownerNames = new Dictionary<Guid, string?>();
                 foreach (var ownerId in items.Select(i => i.OwnerMerchantId!.Value).Distinct())
                     ownerNames[ownerId] = (await merchants.GetByIdAsync(ownerId))?.Name;
@@ -265,24 +300,27 @@ namespace OpenFindBearings.Api.Endpoints
             admin.MapPost("/gifts/{id:guid}/approve", async (
                 Guid id,
                 [FromBody] ApproveGiftRequest req,
-                [FromServices] IMallItemRepository repo,
+                [FromServices] IProductRepository repo,
                 [FromServices] OpenFindBearings.Domain.Repositories.ISystemConfigRepository configs,
                 [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork unitOfWork,
+                [FromServices] OpenFindBearings.Infrastructure.Services.OfferProjectionService projection,
                 HttpContext httpContext) =>
             {
                 var item = await repo.GetByIdAsync(id);
-                if (item == null || !item.IsMerchantGift)
+                if (item == null || !item.IsMerchantProduct)
                     return ApiResponseHelper.NotFound("礼品不存在", httpContext);
-                if (item.AuditState != MallItemAuditState.Pending)
+                if (item.AuditState != ProductAuditState.Pending)
                     return ApiResponseHelper.BadRequest("该礼品不在待审状态", httpContext: httpContext);
 
                 var ceiling = await configs.GetValueAsync<int?>("Business.GiftPriceCeiling", null) ?? 3000;
                 if (req.PointPrice <= 0 || req.PointPrice > ceiling)
                     return ApiResponseHelper.BadRequest($"积分价须在 1-{ceiling} 之间（单价封顶防定向转移）", httpContext: httpContext);
 
-                item.PassGiftAudit(req.PointPrice, null);
+                item.PassAudit(req.PointPrice, null);
                 await repo.UpdateAsync(item);
                 await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+                // v3.0.0 货架投影：审核通过后同步上架，商城立即可见
+                await projection.SyncProductAsync(item.Id, httpContext.RequestAborted);
                 return ApiResponseHelper.Ok(message: "已通过并定档", httpContext: httpContext);
             })
             .WithName("AdminApproveMallGift")
@@ -293,19 +331,22 @@ namespace OpenFindBearings.Api.Endpoints
             admin.MapPost("/gifts/{id:guid}/reject", async (
                 Guid id,
                 [FromBody] RejectRequest req,
-                [FromServices] IMallItemRepository repo,
+                [FromServices] IProductRepository repo,
                 [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork unitOfWork,
+                [FromServices] OpenFindBearings.Infrastructure.Services.OfferProjectionService projection,
                 HttpContext httpContext) =>
             {
                 var item = await repo.GetByIdAsync(id);
-                if (item == null || !item.IsMerchantGift)
+                if (item == null || !item.IsMerchantProduct)
                     return ApiResponseHelper.NotFound("礼品不存在", httpContext);
-                if (item.AuditState != MallItemAuditState.Pending)
+                if (item.AuditState != ProductAuditState.Pending)
                     return ApiResponseHelper.BadRequest("该礼品不在待审状态", httpContext: httpContext);
 
-                item.RejectGiftAudit(string.IsNullOrWhiteSpace(req.Reason) ? "不符合平台挂礼要求" : req.Reason.Trim());
+                item.RejectAudit(string.IsNullOrWhiteSpace(req.Reason) ? "不符合平台挂礼要求" : req.Reason.Trim());
                 await repo.UpdateAsync(item);
                 await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+                // v3.0.0 货架投影：驳回即下架
+                await projection.SyncProductAsync(item.Id, httpContext.RequestAborted);
                 return ApiResponseHelper.Ok(message: "已驳回", httpContext: httpContext);
             })
             .WithName("AdminRejectMallGift")
@@ -314,14 +355,14 @@ namespace OpenFindBearings.Api.Endpoints
 
             /// <summary>托管中实物礼品单（待发货/已发货未收货，争议退款队列）</summary>
             admin.MapGet("/orders/escrow", async (
-                [FromServices] IMallOrderRepository orders,
+                [FromServices] IProductOrderRepository orders,
                 HttpContext httpContext) =>
             {
                 var list = await orders.GetEscrowGiftOrdersAsync(100);
                 return ApiResponseHelper.Ok(list.Select(o => new
                 {
                     id = o.Id,
-                    itemName = o.ItemName,
+                    itemName = o.ProductName,
                     pointsSpent = o.PointsSpent,
                     shipStatus = o.ShipStatus,
                     receiverName = o.ReceiverName,
@@ -366,7 +407,7 @@ namespace OpenFindBearings.Api.Endpoints
     public record RejectRequest(string? Reason);
 
     /// <summary>Admin 编辑商品请求体</summary>
-    public record UpdateMallItemRequest(
+    public record UpdateProductRequest(
         string Name, string Description, string Icon, int PointPrice,
         int? FlashPrice, DateTime? FlashStart, DateTime? FlashEnd,
         int? DurationHours, int Stock, bool Enabled, int SortOrder,

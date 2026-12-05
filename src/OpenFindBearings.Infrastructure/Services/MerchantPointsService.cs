@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Logging;
+﻿using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Shared.Interfaces;
 using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Entities;
@@ -103,7 +103,7 @@ namespace OpenFindBearings.Infrastructure.Services
         }
 
         /// <inheritdoc/>
-        public async Task<int> SettleOrderAsync(MallOrder order, Guid merchantId, CancellationToken cancellationToken = default)
+        public async Task<int> SettleOrderAsync(ProductOrder order, Guid merchantId, CancellationToken cancellationToken = default)
         {
             var bizId = $"settle:{order.Id:N}";
             if (await _transactions.ExistsBizIdAsync(bizId, cancellationToken))
@@ -135,7 +135,7 @@ namespace OpenFindBearings.Infrastructure.Services
             account.Credit(settle);
             await _transactions.AddAsync(new MerchantPointTransaction(
                 merchantId, MerchantPointTransaction.DirectionCredit, MerchantPointTransaction.TypeGiftSettlement,
-                settle, account.Balance, bizId, $"礼品订单 {order.ItemName} 确认收货结算"), cancellationToken);
+                settle, account.Balance, bizId, $"礼品订单 {order.ProductName} 确认收货结算"), cancellationToken);
 
             return settle;
         }

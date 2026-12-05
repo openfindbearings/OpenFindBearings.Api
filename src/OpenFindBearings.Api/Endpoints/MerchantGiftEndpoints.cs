@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Mvc;
 using OpenFindBearings.Api.Extensions;
 using OpenFindBearings.Api.Helpers;
 using OpenFindBearings.Api.Services;
@@ -29,7 +29,7 @@ namespace OpenFindBearings.Api.Endpoints
             group.MapPost("/gifts", async (
                 [FromBody] CreateGiftRequest req,
                 [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMallItemRepository items,
+                [FromServices] IProductRepository items,
                 [FromServices] IMerchantMemberRepository members,
                 [FromServices] IUnitOfWork unitOfWork,
                 HttpContext httpContext) =>
@@ -44,7 +44,7 @@ namespace OpenFindBearings.Api.Endpoints
 
                 // Key 全局唯一：商户短码+时间戳，秒级冲突概率可忽略（唯一索引兜底）
                 var shortCode = merchantId.Value.ToString("N")[..8]; var key = $"gift:{shortCode}:{DateTime.UtcNow:yyyyMMddHHmmss}";
-                var item = MallItem.CreateGift(key, merchantId.Value, req.Name.Trim(), req.Description.Trim(),
+                var item = Product.CreateGift(key, merchantId.Value, req.Name.Trim(), req.Description.Trim(),
                     req.ImageKey?.Trim() ?? "", req.Stock);
                 await items.AddAsync(item);
                 await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
@@ -58,7 +58,7 @@ namespace OpenFindBearings.Api.Endpoints
             /// </summary>
             group.MapGet("/gifts", async (
                 [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMallItemRepository items,
+                [FromServices] IProductRepository items,
                 [FromServices] IMerchantMemberRepository members,
                 HttpContext httpContext) =>
             {
@@ -75,7 +75,7 @@ namespace OpenFindBearings.Api.Endpoints
                     name = g.Name,
                     description = g.Description,
                     imageKey = g.Icon,
-                    pointPrice = g.PointPrice,
+                    PointsPrice = g.PointsPrice,
                     stock = g.Stock,
                     soldCount = g.SoldCount,
                     auditState = g.AuditState,
@@ -93,9 +93,10 @@ namespace OpenFindBearings.Api.Endpoints
             group.MapPost("/gifts/{id:guid}/offshelf", async (
                 Guid id,
                 [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMallItemRepository items,
+                [FromServices] IProductRepository items,
                 [FromServices] IMerchantMemberRepository members,
                 [FromServices] IUnitOfWork unitOfWork,
+                [FromServices] OpenFindBearings.Infrastructure.Services.OfferProjectionService projection,
                 HttpContext httpContext) =>
             {
                 var merchantId = RequireCurrentMerchant(currentUser, httpContext, out var fail);
@@ -110,6 +111,8 @@ namespace OpenFindBearings.Api.Endpoints
                 item.TakeOffShelfByOwner();
                 await items.UpdateAsync(item);
                 await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+                // v3.0.0 货架投影：商家下架即时移出货架
+                await projection.SyncProductAsync(item.Id, httpContext.RequestAborted);
                 return ApiResponseHelper.Ok(message: "已下架", httpContext: httpContext);
             })
             .WithName("OffShelfMerchantGift")
@@ -222,7 +225,7 @@ namespace OpenFindBearings.Api.Endpoints
                 int? page,
                 int? pageSize,
                 [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMallOrderRepository orders,
+                [FromServices] IProductOrderRepository orders,
                 [FromServices] IMerchantMemberRepository members,
                 HttpContext httpContext) =>
             {
@@ -238,7 +241,7 @@ namespace OpenFindBearings.Api.Endpoints
                 return ApiResponseHelper.Paged(items.Select(o => new
                 {
                     id = o.Id,
-                    itemName = o.ItemName,
+                    ProductName = o.ProductName,
                     pointsSpent = o.PointsSpent,
                     shipStatus = o.ShipStatus,
                     receiverName = o.ReceiverName,

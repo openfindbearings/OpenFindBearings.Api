@@ -1,4 +1,4 @@
-namespace OpenFindBearings.Application.Services
+﻿namespace OpenFindBearings.Application.Services
 {
     /// <summary>
     /// 商城服务接口（v2.3.0 商城虚拟权益）：目录浏览 + 积分兑换履约 + 我的订单。
