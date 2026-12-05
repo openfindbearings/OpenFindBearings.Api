@@ -79,6 +79,7 @@ namespace OpenFindBearings.Infrastructure.Services
             _configs = configs;
             _unitOfWork = unitOfWork;
             _context = context;
+            _projection = projection;
             _logger = logger;
         }
 
