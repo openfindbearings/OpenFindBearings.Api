@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Behaviors;
 using OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup;
@@ -32,11 +32,11 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
         private readonly IPointAccountRepository _pointAccountRepository;
         private readonly IPointTransactionRepository _pointTransactionRepository;
         // v2.3.0 商城：注销级联清理兑换订单（历史凭据随账号清零，与积分流水同口径）
-        private readonly IMallOrderRepository _mallOrderRepository;
+        private readonly IProductOrderRepository _ProductOrderRepository;
         // v2.4.0 商家经济：注销清理的 self 商户连带硬删金库两表与挂礼行
         private readonly IMerchantPointAccountRepository _treasuryAccountRepository;
         private readonly IMerchantPointTransactionRepository _treasuryTxRepository;
-        private readonly IMallItemRepository _mallItemRepository;
+        private readonly IProductRepository _ProductRepository;
         private readonly IIdentityService _identityService;
         private readonly ILogger<DeactivateUserCommandHandler> _logger;
 
@@ -51,10 +51,10 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
             IMerchantDocumentRepository documentRepository,
             IPointAccountRepository pointAccountRepository,
             IPointTransactionRepository pointTransactionRepository,
-            IMallOrderRepository mallOrderRepository,
+            IProductOrderRepository ProductOrderRepository,
             IMerchantPointAccountRepository treasuryAccountRepository,
             IMerchantPointTransactionRepository treasuryTxRepository,
-            IMallItemRepository mallItemRepository,
+            IProductRepository ProductRepository,
             IIdentityService identityService,
             ILogger<DeactivateUserCommandHandler> logger)
         {
@@ -67,10 +67,10 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
             _documentRepository = documentRepository;
             _pointAccountRepository = pointAccountRepository;
             _pointTransactionRepository = pointTransactionRepository;
-            _mallOrderRepository = mallOrderRepository;
+            _ProductOrderRepository = ProductOrderRepository;
             _treasuryAccountRepository = treasuryAccountRepository;
             _treasuryTxRepository = treasuryTxRepository;
-            _mallItemRepository = mallItemRepository;
+            _ProductRepository = ProductRepository;
             _identityService = identityService;
             _logger = logger;
         }
@@ -171,7 +171,7 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
 
             // 改动说明（v2.3.0 商城）：兑换订单随账号清零（与积分流水同口径）——
             //   订单只是兑换凭据，已生效的置顶权益挂在 MerchantBearing 上不随注销回滚
-            await _mallOrderRepository.DeleteByUserIdAsync(request.UserId, cancellationToken);
+            await _ProductOrderRepository.DeleteByUserIdAsync(request.UserId, cancellationToken);
 
             // 软删标记（冷静期起点）+ Identity 禁用与全设备令牌吊销（失败抛异常整体回滚）
             user.Deactivate();
@@ -195,7 +195,7 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
             {
                 await ApplicantApplicationCleanup.HardDeleteMerchantWithMembersAsync(
                     merchant, _merchantRepository, _memberRepository, _correctionRepository, _documentRepository,
-                    _treasuryAccountRepository, _treasuryTxRepository, _mallItemRepository, cancellationToken);
+                    _treasuryAccountRepository, _treasuryTxRepository, _ProductRepository, cancellationToken);
             }
             else
             {

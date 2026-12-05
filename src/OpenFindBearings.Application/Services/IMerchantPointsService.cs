@@ -30,7 +30,7 @@ namespace OpenFindBearings.Application.Services
         /// 挂礼订单结算入发布商户金库（确认收货后与订单状态同批提交）。
         /// bizId=settle:{订单} 幂等；月顶超额部分不结算（留在平台侧），返回实际结算额
         /// </summary>
-        Task<int> SettleOrderAsync(MallOrder order, Guid merchantId, CancellationToken cancellationToken = default);
+        Task<int> SettleOrderAsync(ProductOrder order, Guid merchantId, CancellationToken cancellationToken = default);
 
         /// <summary>
         /// 金库消费记账（商户管理员购平台权益）：**只挂账不提交**，与订单/权益同批 SaveChanges 保原子；

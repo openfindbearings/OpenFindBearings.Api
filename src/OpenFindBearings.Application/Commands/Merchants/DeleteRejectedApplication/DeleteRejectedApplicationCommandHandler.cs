@@ -1,4 +1,4 @@
-using MediatR;
+﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup;
 using OpenFindBearings.Domain.Enums;
@@ -22,7 +22,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.DeleteRejectedApplicat
         // v2.4.0 商家经济：硬删商户连带清金库两表与挂礼行（防无主僵尸数据）
         private readonly IMerchantPointAccountRepository _treasuryAccountRepository;
         private readonly IMerchantPointTransactionRepository _treasuryTxRepository;
-        private readonly IMallItemRepository _mallItemRepository;
+        private readonly IProductRepository _ProductRepository;
         private readonly ILogger<DeleteRejectedApplicationCommandHandler> _logger;
 
         public DeleteRejectedApplicationCommandHandler(
@@ -32,7 +32,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.DeleteRejectedApplicat
             IMerchantDocumentRepository documentRepository,
             IMerchantPointAccountRepository treasuryAccountRepository,
             IMerchantPointTransactionRepository treasuryTxRepository,
-            IMallItemRepository mallItemRepository,
+            IProductRepository ProductRepository,
             ILogger<DeleteRejectedApplicationCommandHandler> logger)
         {
             _merchantRepository = merchantRepository;
@@ -43,7 +43,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.DeleteRejectedApplicat
             _documentRepository = documentRepository;
             _treasuryAccountRepository = treasuryAccountRepository;
             _treasuryTxRepository = treasuryTxRepository;
-            _mallItemRepository = mallItemRepository;
+            _ProductRepository = ProductRepository;
             _logger = logger;
         }
 
@@ -73,7 +73,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.DeleteRejectedApplicat
                 case ApplicationMode.Self:
                 await ApplicantApplicationCleanup.HardDeleteMerchantWithMembersAsync(
                     merchant, _merchantRepository, _merchantMemberRepository, _correctionRepository, _documentRepository,
-                    _treasuryAccountRepository, _treasuryTxRepository, _mallItemRepository, cancellationToken);
+                    _treasuryAccountRepository, _treasuryTxRepository, _ProductRepository, cancellationToken);
                     break;
                 case ApplicationMode.Claim:
                     await ApplicantApplicationCleanup.RemoveClaimAndRevertToInternetAsync(

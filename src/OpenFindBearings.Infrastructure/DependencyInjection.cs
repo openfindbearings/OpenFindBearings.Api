@@ -179,8 +179,12 @@ namespace OpenFindBearings.Infrastructure
         services.AddScoped<IAchievementService, AchievementService>();
 
         // v2.3.0 商城虚拟权益：目录/订单仓储 + 兑换履约服务（扣分与履约同事务）
-        services.AddScoped<IMallItemRepository, MallItemRepository>();
-        services.AddScoped<IMallOrderRepository, MallOrderRepository>();
+        // v3.0.0 商品域：商品目录/商品订单/权益持有/货架投影仓储与服务
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IProductOrderRepository, ProductOrderRepository>();
+        services.AddScoped<IUserBenefitRepository, UserBenefitRepository>();
+        services.AddScoped<IOfferRepository, OfferRepository>();
+        services.AddScoped<OfferProjectionService>();
         services.AddScoped<IMallService, MallService>();
 
         // v2.10.1 游戏中心（方案 A 进程内插件）：每游戏一条注册，端点按 IGameProvider.Key 路由；
@@ -242,6 +246,9 @@ namespace OpenFindBearings.Infrastructure
         services.AddHostedService<MerchantTaskSettlementJob>();
         // v2.19.0 有效期制：商家牌级每日巡检（到期续期/降档、在售不足落普通）
         services.AddHostedService<MerchantGradeSweepJob>();
+
+        // v3.0.0 货架投影：业务日 04:00 全量重建 Offers，兜底增量同步遗漏
+        services.AddHostedService<OfferProjectionJob>();
 
             return services;
         }

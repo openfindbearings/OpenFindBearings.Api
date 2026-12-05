@@ -1,4 +1,4 @@
-using OpenFindBearings.Domain.Aggregates;
+﻿using OpenFindBearings.Domain.Aggregates;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
@@ -34,7 +34,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup
             // v2.4.0 商家经济：硬删商户同时清金库两表与挂礼目录行（不留无主金库/幽灵礼品）
             IMerchantPointAccountRepository treasuryAccountRepository,
             IMerchantPointTransactionRepository treasuryTxRepository,
-            IMallItemRepository mallItemRepository,
+            IProductRepository ProductRepository,
             CancellationToken cancellationToken)
         {
             await correctionRepository.DeleteByTargetAsync("Merchant", merchant.Id, cancellationToken);
@@ -43,7 +43,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup
             // v2.4.0：金库流水→账户→挂礼行顺序删除（礼品订单行保留——买家凭据快照自足，不指向已删商户）
             await treasuryTxRepository.DeleteByMerchantIdAsync(merchant.Id, cancellationToken);
             await treasuryAccountRepository.DeleteByMerchantIdAsync(merchant.Id, cancellationToken);
-            await mallItemRepository.DeleteByOwnerAsync(merchant.Id, cancellationToken);
+            await ProductRepository.DeleteByOwnerAsync(merchant.Id, cancellationToken);
             var members = await merchantMemberRepository.GetAllByMerchantIdAsync(merchant.Id, cancellationToken);
             foreach (var m in members)
             {
@@ -126,7 +126,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup
             IStaffInvitationRepository invitationRepository,
             ICorrectionRequestRepository correctionRepository,
             // v2.4.0 商家经济：释放=仓库清算——挂礼批量下架（留行供历史订单），金库余额燃烧
-            IMallItemRepository mallItemRepository,
+            IProductRepository ProductRepository,
             OpenFindBearings.Application.Services.IMerchantPointsService merchantPoints,
             CancellationToken cancellationToken)
         {
@@ -158,7 +158,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup
             await correctionRepository.DeleteByTargetAsync("Merchant", merchantId, cancellationToken);
 
             // 6. v2.4.0 商家经济：挂礼批量下架（保留行供历史订单快照，仅停售）+ 金库燃烧（商家解散仓库回收）
-            await mallItemRepository.OffShelfByOwnerAsync(merchantId, cancellationToken);
+            await ProductRepository.OffShelfByOwnerAsync(merchantId, cancellationToken);
             await merchantPoints.BurnOnReleaseAsync(merchantId, $"burn:{merchantId:N}:release", cancellationToken);
 
             return notifyUserIds;

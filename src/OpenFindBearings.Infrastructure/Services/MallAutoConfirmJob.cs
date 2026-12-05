@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Services;
@@ -64,8 +64,8 @@ namespace OpenFindBearings.Infrastructure.Services
         private async Task RunOnceAsync(CancellationToken ct)
         {
             using var scope = _scopeFactory.CreateScope();
-            var orders = scope.ServiceProvider.GetRequiredService<IMallOrderRepository>();
-            var items = scope.ServiceProvider.GetRequiredService<IMallItemRepository>();
+            var orders = scope.ServiceProvider.GetRequiredService<IProductOrderRepository>();
+            var items = scope.ServiceProvider.GetRequiredService<IProductRepository>();
             var merchants = scope.ServiceProvider.GetRequiredService<IMerchantRepository>();
             var treasury = scope.ServiceProvider.GetRequiredService<IMerchantPointsService>();
             var notifications = scope.ServiceProvider.GetRequiredService<INotificationService>();
@@ -79,8 +79,8 @@ namespace OpenFindBearings.Infrastructure.Services
             {
                 try
                 {
-                    var (fresh, item) = await orders.GetWithItemAsync(order.Id, ct);
-                    if (fresh == null || fresh.ShipStatus != MallOrderShipStatus.Shipped || item?.OwnerMerchantId == null)
+                    var (fresh, item) = await orders.GetWithProductAsync(order.Id, ct);
+                    if (fresh == null || fresh.ShipStatus != ProductOrderShipStatus.Shipped || item?.OwnerMerchantId == null)
                         continue; // 期间已被处理
 
                     fresh.MarkReceived(auto: true);
@@ -103,7 +103,7 @@ namespace OpenFindBearings.Infrastructure.Services
                             {
                                 await notifications.AddInAppAsync(admin.UserId, Notification.TypeGiftSettlement,
                                     "礼品订单自动结算",
-                                    $"「{fresh.ItemName}」发货满 {AutoConfirmDays} 天自动确认，{settled} 积分已入商家金库。",
+                                    $"「{fresh.ProductName}」发货满 {AutoConfirmDays} 天自动确认，{settled} 积分已入商家金库。",
                                     Notification.BizMallOrder, fresh.Id, ct);
                             }
                         }

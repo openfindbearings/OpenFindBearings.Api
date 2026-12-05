@@ -225,30 +225,23 @@ UPDATE "PointGrantRules" SET "DoubleChance" = 10, "LegendChance" = 2, "UpdatedAt
 SELECT gen_random_uuid(), 'founder_elder', '创站元老', '平台前 100 位注册用户专属徽章，窗口已关闭，绝版不返场', 'medal', NULL, 1, '创站元老', 'founder_ordinal', 1, 60, '创站元老', true, true, true, 100, true, now(), now(), true
                 WHERE NOT EXISTS (SELECT 1 FROM "AchievementDefinitions" WHERE "Key" = 'founder_elder');
 
--- ===== mall.商品置顶卡 =====
-INSERT INTO "MallItems" ("Id", "Key", "Name", "Description", "Icon", "Category", "PointPrice", "FlashPrice", "FlashStart", "FlashEnd", "DurationHours", "Stock", "SoldCount", "Enabled", "SortOrder", "AuditState", "CreatedAt", "IsActive")
-SELECT gen_random_uuid(), v."Key", v."Name", v."Description", v."Icon", v."Category", v."Price", NULL, NULL, NULL, v."Hours", v."Stock", 0, true, v."Sort", 0, now(), true
+-- ===== mall.商品置顶卡（v3.0.0 商品域：Products，服务类商品）=====
+INSERT INTO "Products" ("Id", "Key", "Kind", "Name", "Description", "Icon", "IssuerType", "PriceMode", "PointsPrice", "DurationHours", "TargetKind", "Stock", "SoldCount", "Enabled", "SortOrder", "AuditState", "CreatedAt", "IsActive")
+SELECT gen_random_uuid(), v."Key", 2, v."Name", v."Description", v."Icon", 1, 1, v."Price", v."Hours", v."TargetKind", -1, 0, true, v."Sort", 0, now(), true
 FROM (VALUES
- ('pin_24h', '24小时置顶卡', '把一件在售商品在该型号商家列表置顶 24 小时，买家一眼先看到你', 'arrow-up-circle', 1, 120, 24, -1, 10),
- ('pin_72h', '72小时置顶卡', '把一件在售商品在该型号商家列表置顶 72 小时，长曝光更划算', 'rocket', 1, 320, 72, -1, 20)
-) AS v("Key", "Name", "Description", "Icon", "Category", "Price", "Hours", "Stock", "Sort")
-WHERE NOT EXISTS (SELECT 1 FROM "MallItems" m WHERE m."Key" = v."Key");
+ ('pin_24h', '24小时商品置顶卡', '让一个在售商品在该型号商家列表置顶 24 小时（商家金定价，管理员金库支付；个人代付按汇率折算）', 'arrow-up-circle', 120, 24, 1, 10),
+ ('pin_72h', '72小时商品置顶卡', '让一个在售商品在该型号商家列表置顶 72 小时（商家金定价，管理员金库支付；个人代付按汇率折算）', 'rocket', 320, 72, 1, 20),
+ ('demand_pin_24h', '24小时寻货置顶卡', '把你发布的一条寻货需求在公开大厅置顶 24 小时，商家优先看到（个人积分支付）', 'pin', 60, 24, 2, 30),
+ ('demand_pin_72h', '72小时寻货置顶卡', '把你发布的一条寻货需求在公开大厅置顶 72 小时，曝光拉满（个人积分支付）', 'rocket', 160, 72, 2, 40)
+) AS v("Key", "Name", "Description", "Icon", "Price", "Hours", "TargetKind", "Sort")
+WHERE NOT EXISTS (SELECT 1 FROM "Products" m WHERE m."Key" = v."Key");
 
--- ===== mall.寻货置顶卡与改名 =====
-INSERT INTO "MallItems" ("Id", "Key", "Name", "Description", "Icon", "Category", "PointPrice", "DurationHours", "Stock", "SoldCount", "Enabled", "SortOrder", "TargetKind", "AuditState", "CreatedAt", "IsActive")
-SELECT gen_random_uuid(), v."Key", v."Name", v."Description", v."Icon", 1, v."PointPrice", v."DurationHours", -1, 0, true, v."SortOrder", 2, 0, (now() at time zone 'utc'), true
-FROM (VALUES
-    ('demand_pin_24h', '24小时寻货置顶卡', '把你发布的一条寻货需求在公开大厅置顶 24 小时，商家优先看到（个人积分支付）', 'pin', 60, 24, 30),
-    ('demand_pin_72h', '72小时寻货置顶卡', '把你发布的一条寻货需求在公开大厅置顶 72 小时，曝光拉满（个人积分支付）', 'rocket', 160, 72, 40)
-) AS v("Key", "Name", "Description", "Icon", "PointPrice", "DurationHours", "SortOrder")
-WHERE NOT EXISTS (SELECT 1 FROM "MallItems" m WHERE m."Key" = v."Key");
-
--- ===== mall.寻货置顶卡与改名 =====
-UPDATE "MallItems" SET "Name" = '24小时商品置顶卡',
+-- ===== mall.商品置顶卡改名（历史行升级）=====
+UPDATE "Products" SET "Name" = '24小时商品置顶卡',
     "Description" = '让一个在售商品在该型号商家列表置顶 24 小时（商家金定价，管理员金库支付；个人代付按汇率折算）',
     "TargetKind" = 1, "UpdatedAt" = (now() at time zone 'utc')
 WHERE "Key" = 'pin_24h' AND "Name" = '24小时置顶卡';
-UPDATE "MallItems" SET "Name" = '72小时商品置顶卡',
+UPDATE "Products" SET "Name" = '72小时商品置顶卡',
     "Description" = '让一个在售商品在该型号商家列表置顶 72 小时（商家金定价，管理员金库支付；个人代付按汇率折算）',
     "TargetKind" = 1, "UpdatedAt" = (now() at time zone 'utc')
 WHERE "Key" = 'pin_72h' AND "Name" = '72小时置顶卡';
