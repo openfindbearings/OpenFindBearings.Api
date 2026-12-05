@@ -81,6 +81,12 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
         public DbSet<MallItem> MallItems { get; set; }
         public DbSet<MallOrder> MallOrders { get; set; }
 
+        // v3.0.0 商品域：商品目录、商品订单、权益持有、货架投影（替代 MallItems/MallOrders，批次二下线旧表）
+        public DbSet<Product> Products { get; set; }
+        public DbSet<ProductOrder> ProductOrders { get; set; }
+        public DbSet<UserBenefit> UserBenefits { get; set; }
+        public DbSet<Offer> Offers { get; set; }
+
         // v2.4.0 商家经济：商家金库账户与流水
         public DbSet<MerchantPointAccount> MerchantPointAccounts { get; set; }
         public DbSet<MerchantPointTransaction> MerchantPointTransactions { get; set; }
