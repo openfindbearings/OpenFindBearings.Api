@@ -34,7 +34,7 @@ namespace OpenFindBearings.Domain.Entities
         /// <summary>剩余次数（次数型权益；时长型为 null）</summary>
         public int? RemainingCount { get; private set; }
 
-        /// <summary>持有状态（v3.1.0）：开源即时使用时恒为 Active；闭源囤积先 Unused，使用时激活</summary>
+        /// <summary>持有状态（v3.1.0）：即时兑换后为 Active；预备未使用时为 Unused，激活后转 Active</summary>
         public UserBenefitStatus Status { get; private set; } = UserBenefitStatus.Active;
 
         /// <summary>EF 无参构造</summary>

@@ -5,9 +5,9 @@ using OpenFindBearings.Application.Services;
 namespace OpenFindBearings.Api.Endpoints
 {
     /// <summary>
-    /// 内部服务接口（服务端到服务端）：积分扣减与退回，供交易服务调用。
+    /// 内部服务接口（服务端到服务端）：积分扣减与退回，仅供内网受信服务调用。
     /// 仅校验 X-Internal-Token（Internal:ApiToken），不走用户 JWT。
-    /// 商品库存由交易服务自行管理，本服务不再暴露商品内部接口。
+    /// 商品库存由调用方自行管理，本服务不暴露商品内部接口。
     /// </summary>
     public static class InternalEndpoints
     {

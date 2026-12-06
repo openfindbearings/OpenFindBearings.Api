@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -15,7 +15,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 table: "UserBenefits",
                 type: "integer",
                 nullable: false,
-                // v3.1.0：历史记录均为即时生效，回填 Active(1)；闭源囤积模式新记录显式写 Unused(0)
+                // v3.1.0：历史记录均为即时生效，回填 Active(1)；预备未使用的记录显式写 Unused(0)
                 defaultValue: 1);
         }
 

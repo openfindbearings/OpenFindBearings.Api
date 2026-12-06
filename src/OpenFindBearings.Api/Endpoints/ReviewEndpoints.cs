@@ -196,7 +196,7 @@ namespace OpenFindBearings.Api.Endpoints
             .WithSummary("处理举报")
             .WithDescription("upheld=true 表示举报成立，同时隐藏被举报评价");
 
-            // 词库维护（界面在闭源，端点开源以便脚本与集成方使用）
+            // 词库维护端点：供管理界面、脚本与集成方直接调用
             admin.MapGet("/sensitive-words", async (
                 [FromQuery] SensitiveWordLevel? level,
                 [FromQuery] string? keyword,

@@ -4,7 +4,7 @@ namespace OpenFindBearings.Domain.Entities
 {
     /// <summary>
     /// 平台服务权益商品（置顶卡等）：购买后即时生效，无物流履约。
-    /// 实物商品与交易由独立交易服务承接，不进入本表。
+    /// 本表只承载服务类商品（如置顶卡），不含实物履约信息。
     /// </summary>
     public class Product : BaseEntity
     {

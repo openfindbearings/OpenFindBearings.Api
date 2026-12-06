@@ -7,7 +7,7 @@ namespace OpenFindBearings.Domain.Entities
     /// 服务权益兑换订单：一次积分兑换的完整凭据。
     /// 商品名与单价做快照——目录后续改价不影响历史订单展示与对账。
     /// 服务类权益自动履约，正常路径在同一事务内 Pending 转 Fulfilled。
-    /// 实物商品交易由独立交易服务承接，本表不保存收货与物流信息。
+    /// 本表只记录即时生效的权益兑换，不保存收货与物流信息。
     /// </summary>
     public class ProductOrder : BaseEntity
     {
