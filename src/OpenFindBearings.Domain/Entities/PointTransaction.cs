@@ -32,7 +32,6 @@ namespace OpenFindBearings.Domain.Entities
         // 新增段位升档礼（一次性，claimKey=levelup:{userId}:{lv} 每用户每档终身一次，分值按 PointLevel.LevelUpBonus 覆盖）
         public const string TypeLevelUpBonus = "level_up_bonus";
         // 改动说明（v2.6.0 M3 商家集体任务）：集体任务达标后全体在职成员各得一笔（bizId 含任务/商家/周期/用户四段幂等，分值由任务定义 amountOverride 覆盖）
-        public const string TypeMerchantTask = "merchant_task";
 
         // 改动说明（v2.7.0 G2 每日任务板三件套）：签到 + 纠错采纳 + 寻货应答三项当日全完成额外 +30（bizId=每日键幂等）
         public const string TypeDailyCombo = "daily_combo";

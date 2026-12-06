@@ -246,7 +246,6 @@ namespace OpenFindBearings.Api.Endpoints
                 // 展示面是段位进度条与流水，同口径过滤
                 var pricingOnlyTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
-                    "sourcing_publish_bonus", "sourcing_respond_bonus", PointTransaction.TypeMerchantTask,
                     PointTransaction.TypeLevelUpBonus
                 };
 

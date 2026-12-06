@@ -9,8 +9,8 @@ using OpenFindBearings.Domain.Repositories;
 namespace OpenFindBearings.Application.Queries.Points.GetPointRules
 {
     /// <summary>
-    /// 轴承币与商家金规则数据源查询处理器（v2.17.0）。
-    /// 聚合积分规则表（PointGrantRules）/ 段位表（PointLevels）/ 集体任务定义（MerchantTaskDefinitions）/
+    /// 轴承币规则数据源查询处理器（v2.17.0）。
+    /// 聚合积分规则表（PointGrantRules）/ 段位表（PointLevels）/
     /// SystemConfig / MerchantBuffs 常量，一次下发规则页所需全部数值；改动说明：规则页原硬编码各数值
     /// 与后端多处重复、改配置即漂移，改由本接口单一来源下发，任一来源缺失一律回退 DTO 默认值，
     /// 保证规则页在接口失败时仍可渲染。
