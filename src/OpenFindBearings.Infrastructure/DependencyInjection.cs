@@ -192,10 +192,8 @@ namespace OpenFindBearings.Infrastructure
         // 将来拆微服务时整组平移，此列表即"可平移单元"清单
         services.AddScoped<IGameProvider, LinkupGameProvider>();
 
-        // v2.4.0 商家经济：商家金库账户/流水仓储 + 记账服务（trickle/结算/消费/燃烧单一入口）
         // v2.5.0 商家经济：等级重算与最佳商家解析（buff 唯一输入）
         services.AddScoped<IMerchantGradeService, MerchantGradeService>();
-        // v2.6.0 集体任务与排行：任务定义/完成台账仓储 + 结算与榜单服务
 
             // 轴承统计服务
             services.AddScoped<IBearingViewStatsService, BearingViewStatsService>();
@@ -235,9 +233,6 @@ namespace OpenFindBearings.Infrastructure
             services.AddHostedService<QueuedHostedService>();
         // v2.12.0：注销冷静期到期匿名化 Job（每小时扫描，注销满 30 天清 PII）
         services.AddHostedService<UserDeactivationJob>();
-        // v2.4.0 商家经济：礼品订单发货满 7 天自动确认收货并结算入金库
-        // 改动说明（v2.19.0 审计修复）：集体任务结算 Job 原漏注册，导致成员积分与金库奖励从不发放；
-        // 该类一直存在（每小时扫描达标任务），此处补注册使奖励真正自动化
         // v2.19.0 有效期制：商家牌级每日巡检（到期续期/降档、在售不足落普通）
         services.AddHostedService<MerchantGradeSweepJob>();
 

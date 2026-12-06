@@ -16,7 +16,7 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
     {
         private readonly IMerchantRepository _merchantRepository;
         private readonly IMerchantBearingRepository _merchantBearingRepository;
-        // v2.6.0 商家主页：成员标记（成员区渲染依据）+ 集体任务达成数（勋章园卡通关史）
+        // v2.6.0 商家主页：成员标记（成员区渲染依据）+ 履约达成数
         private readonly IMerchantMemberRepository _memberRepository;
         // 2026-11-29 修复：MerchantDetailDto.IsFollowed 此前从未赋值（端点查了关注状态又注释掉赋值），
         // 详情页关注按钮永远显示"未关注"；关注状态在 handler 内一次查询直接落到 DTO
@@ -71,7 +71,7 @@ namespace OpenFindBearings.Application.Queries.Merchants.GetMerchant
 
             var dto = merchant.ToDetailDto(products);
 
-            // v2.6.0 商家主页：集体任务累计达成数（公开信任信号，所有访客可见）
+            // v2.6.0 商家主页：履约累计达成数（公开信任信号，所有访客可见）
 
             // 改动说明（v1.0.0 评价系统）：评分摘要与高频标签（不足最少样本数不下发平均分）
             var reviewOptions = await _reviewSettings.GetAsync(cancellationToken);

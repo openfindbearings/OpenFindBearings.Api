@@ -1,10 +1,10 @@
 namespace OpenFindBearings.Application.DTOs
 {
     /// <summary>
-    /// 轴承币与商家金规则数据源 DTO（v2.17.0 规则数据源）。
-    /// 聚合积分规则表 / 段位表 / 集体任务定义 / SystemConfig / MerchantBuffs 常量的全部对外数值，
+    /// 轴承币规则数据源 DTO（v2.17.0 规则数据源）。
+    /// 聚合积分规则表 / 段位表 / SystemConfig / MerchantBuffs 常量的全部对外数值，
     /// 供 Taro 规则页渲染；每字段默认值与发放侧代码默认一致，缺失即用默认，保证页面不因数据缺失变形。
-    /// 内部分值与接口口径注释：轴承币=points，商家金=gold，仅展示层命名区分，代码保持原口径。
+    /// 内部分值与接口口径注释：轴承币=points，展示层统一使用对外名称。
     /// </summary>
     public class PointRulesDto
     {
@@ -81,42 +81,7 @@ namespace OpenFindBearings.Application.DTOs
         /// <summary>纠错采纳 buff 最大乘数（默认 1.25）</summary>
         public double BuffCorrectionMax { get; set; } = 1.25;
 
-        // ============ 商家金（gold，SystemConfig 驱动） ============
-
-        /// <summary>成员上供比例（百分比，默认 10）</summary>
-        public int TricklePercent { get; set; } = 10;
-
-        /// <summary>店铺每日上供入账上限（默认 50）</summary>
-        public int TrickleDailyCap { get; set; } = 50;
-
-        /// <summary>店铺每月上供入账上限（默认 1000）</summary>
-        public int TrickleMonthlyCap { get; set; } = 1000;
-
-        /// <summary>挂礼结算每月上限（默认 2000）</summary>
-        public int GiftSettleMonthlyCap { get; set; } = 2000;
-
-        /// <summary>商家升到 Lv2 的升档礼金额（默认 50）</summary>
-        public int MerchantGradeBonusLv2 { get; set; } = 50;
-
-        /// <summary>商家升到 Lv3 的升档礼金额（默认 150）</summary>
-        public int MerchantGradeBonusLv3 { get; set; } = 150;
-
-        /// <summary>商家升到 Lv4 的升档礼金额（默认 300）</summary>
-        public int MerchantGradeBonusLv4 { get; set; } = 300;
-
         /// <summary>商家掉级缓冲天数（默认 15）</summary>
         public int MerchantGradeGraceDays { get; set; } = 15;
-
-        /// <summary>个人代付汇率（1 商家金折算 N 轴承币，默认 2）</summary>
-        public int MerchantGoldPayRate { get; set; } = 2;
-
-        /// <summary>集体任务周奖励金库金额（默认 100）</summary>
-        public int MerchantTaskWeeklyTreasury { get; set; } = 100;
-
-        /// <summary>集体任务成员奖区间下限（默认 20）</summary>
-        public int MerchantTaskMemberMin { get; set; } = 20;
-
-        /// <summary>集体任务成员奖区间上限（默认 50）</summary>
-        public int MerchantTaskMemberMax { get; set; } = 50;
     }
 }

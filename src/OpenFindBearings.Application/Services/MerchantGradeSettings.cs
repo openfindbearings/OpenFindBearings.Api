@@ -18,11 +18,8 @@ namespace OpenFindBearings.Application.Services
         /// <summary>牌级有效期天数配置键（升档/续期各发一个周期）</summary>
         public const string WindowDaysKey = "Business.MerchantGradeWindowDays";
         /// <summary>升铜牌（认证）档礼金额配置键</summary>
-        public const string BonusLv2Key = "Business.MerchantGradeBonusLv2";
         /// <summary>升银牌档礼金额配置键</summary>
-        public const string BonusLv3Key = "Business.MerchantGradeBonusLv3";
         /// <summary>升金牌档礼金额配置键</summary>
-        public const string BonusLv4Key = "Business.MerchantGradeBonusLv4";
         /// <summary>在售不足保级缓冲天数配置键</summary>
         public const string GraceDaysKey = "Business.MerchantGradeGraceDays";
 

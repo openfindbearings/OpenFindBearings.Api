@@ -31,7 +31,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.CloseMerchant
         private readonly ICorrectionRequestRepository _correctionRepository;
         private readonly IUserRepository _userRepository;
         private readonly INotificationService _notificationService;
-        // v2.4.0 商家经济：删除分支清金库/挂礼，释放分支燃烧+下架
+        // 关店：软关释放资质，硬删连带清理
         private readonly IProductRepository _ProductRepository;
         private readonly ILogger<CloseMerchantCommandHandler> _logger;
 

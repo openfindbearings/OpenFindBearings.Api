@@ -16,8 +16,8 @@ namespace OpenFindBearings.Infrastructure.Services
     ///   2. 期内成交达下一档阈值且在售达标即升档，重发 180 天、计数清零；
     ///   3. 到期结算：本期成交达当前档要求则续 180 天（起点取原到期日），否则降到本期成交能支撑的最高档；
     ///   4. 在售连续不足超过保级期（Business.MerchantGradeGraceDays）直接降普通，不等期末；
-    ///   5. 升档礼每档终身一次（复升不重发），降档不追回已发商家金。
-    /// 金库累计不参与定级（金库是平台激励货币账户，非供货能力）。
+    ///   5. 升档礼每档终身一次（复升不重发），降档不追回已发放部分。
+    /// 经营账户累计不参与定级（非供货能力指标）。
     /// </summary>
     public class MerchantGradeService : IMerchantGradeService
     {
@@ -28,7 +28,7 @@ namespace OpenFindBearings.Infrastructure.Services
         private readonly ISourcingResponseRepository _responses;
         private readonly ISystemConfigRepository _configs;
         private readonly IUnitOfWork _unitOfWork;
-        // 升档礼入账走金库服务（吞失败纪律在金库侧）
+        // 等级重算只落档位，不产生任何记账
         private readonly ILogger<MerchantGradeService> _logger;
 
         public MerchantGradeService(
@@ -215,18 +215,6 @@ namespace OpenFindBearings.Infrastructure.Services
                 _logger.LogWarning(ex, "商家等级重算失败: Merchant={MerchantId}", merchantId);
             }
         }
-
-        /// <summary>
-        /// 商家等级升档礼金额（v2.12.0 等级玩法）：按等级序数读 Business.MerchantGradeBonusLv2/3/4
-        /// 配置（Admin 可调），缺失/非法回退默认 50/150/300；Lv1 无档礼返回 0
-        /// </summary>
-        private async Task<int> GetGradeUpBonusAsync(int rank, CancellationToken ct) => rank switch
-        {
-            2 => await GetConfigAsync(MerchantGradeSettings.BonusLv2Key, MerchantGradeSettings.BonusLv2Default, ct),
-            3 => await GetConfigAsync(MerchantGradeSettings.BonusLv3Key, MerchantGradeSettings.BonusLv3Default, ct),
-            4 => await GetConfigAsync(MerchantGradeSettings.BonusLv4Key, MerchantGradeSettings.BonusLv4Default, ct),
-            _ => 0
-        };
 
         /// <inheritdoc/>
         public async Task<MemberMerchantInfo?> GetBestForUserAsync(Guid userId, CancellationToken cancellationToken = default)

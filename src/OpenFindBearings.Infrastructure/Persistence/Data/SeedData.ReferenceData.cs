@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace OpenFindBearings.Infrastructure.Persistence.Data
 {
     /// <summary>
-    /// 参考数据种子：积分发放规则、段位档位、勋章定义、商城道具与商家集体任务。
+    /// 参考数据种子：积分发放规则、段位档位、勋章定义与商城服务权益。
     /// 改动说明：这些数据原先散落在多个迁移里（AddPointSystem、AddAchievements、AddMall、
     ///   AddMerchantTasks、AddLevelGameplay 等），迁移收缩后集中到本文件的幂等 SQL 脚本。
     ///   脚本逐条判重（WHERE NOT EXISTS / ON CONFLICT），可重复执行；不覆盖后台已调整的数值。
@@ -69,11 +69,6 @@ INSERT INTO "PointGrantRules" ("Id", "GrantType", "DisplayName", "Amount", "Dail
                 ) AS v(k, val, d)
                 WHERE NOT EXISTS (SELECT 1 FROM "SystemConfigs" s WHERE s."Key" = v.k);
 
--- ===== rules.商家任务 =====
-INSERT INTO "PointGrantRules" ("Id", "GrantType", "DisplayName", "Amount", "DailyLimit", "LadderJson", "IsEnabled", "Description", "CreatedAt", "IsActive")
-SELECT gen_random_uuid(), 'merchant_task', '商家集体任务奖励', 20, 0, NULL, true, '商家集体任务达标结算发放（分值按任务定义覆盖，Job 自动发放）', now(), true
-WHERE NOT EXISTS (SELECT 1 FROM "PointGrantRules" WHERE "GrantType" IN ('merchant_task', 'guild_task'));
-
 -- ===== rules.每日三件套 =====
 INSERT INTO "PointGrantRules" ("Id", "GrantType", "DisplayName", "Amount", "DailyLimit", "LadderJson", "IsEnabled", "Description", "CreatedAt", "IsActive")
                 SELECT gen_random_uuid(), 'daily_combo', '每日任务板三件套', 30, 1, NULL, true, '今日 签到 + 纠错被采纳 + 寻货应答 三项全完成后额外 +30 分', now(), true
@@ -120,12 +115,6 @@ UPDATE "SystemConfigs" SET "Key" = 'Business.MerchantPremiumOnSaleMin'
 UPDATE "SystemConfigs" SET "Key" = 'Business.MerchantGoldOnSaleMin'
  WHERE "Key" = 'Business.GuildGoldOnSaleMin'
    AND NOT EXISTS (SELECT 1 FROM "SystemConfigs" s WHERE s."Key" = 'Business.MerchantGoldOnSaleMin');
-UPDATE "SystemConfigs" SET "Key" = 'Business.MerchantGoldTreasuryMin'
- WHERE "Key" = 'Business.GuildGoldTreasuryMin'
-   AND NOT EXISTS (SELECT 1 FROM "SystemConfigs" s WHERE s."Key" = 'Business.MerchantGoldTreasuryMin');
-DELETE FROM "SystemConfigs" WHERE "Key" IN ('Business.GuildPremiumOnSaleMin', 'Business.GuildGoldOnSaleMin', 'Business.GuildGoldTreasuryMin');
-UPDATE "PointGrantRules" SET "GrantType" = 'merchant_task', "DisplayName" = '商家集体任务奖励', "Description" = '商家集体任务达标结算发放（分值按任务定义覆盖，Job 自动发放）'
- WHERE "GrantType" = 'guild_task';
 
 -- ===== rules.术语收敛 =====
 UPDATE "PointGrantRules" SET "DisplayName" = '勋章解锁奖励', "Description" = '勋章点亮一次性可花积分甜头（实际分值按勋章定义覆盖）'
@@ -229,8 +218,8 @@ SELECT gen_random_uuid(), 'founder_elder', '创站元老', '平台前 100 位注
 INSERT INTO "Products" ("Id", "Key", "Kind", "Name", "Description", "Icon", "IssuerType", "PriceMode", "PointsPrice", "DurationHours", "TargetKind", "Stock", "SoldCount", "Enabled", "SortOrder", "AuditState", "CreatedAt", "IsActive")
 SELECT gen_random_uuid(), v."Key", 2, v."Name", v."Description", v."Icon", 1, 1, v."Price", v."Hours", v."TargetKind", -1, 0, true, v."Sort", 0, now(), true
 FROM (VALUES
- ('pin_24h', '24小时商品置顶卡', '让一个在售商品在该型号商家列表置顶 24 小时（商家金定价，管理员金库支付；个人代付按汇率折算）', 'arrow-up-circle', 120, 24, 1, 10),
- ('pin_72h', '72小时商品置顶卡', '让一个在售商品在该型号商家列表置顶 72 小时（商家金定价，管理员金库支付；个人代付按汇率折算）', 'rocket', 320, 72, 1, 20),
+ ('pin_24h', '24小时商品置顶卡', '让一个在售商品在该型号商家列表置顶 24 小时（轴承币定价，个人账户直接支付）', 'arrow-up-circle', 120, 24, 1, 10),
+ ('pin_72h', '72小时商品置顶卡', '让一个在售商品在该型号商家列表置顶 72 小时（轴承币定价，个人账户直接支付）', 'rocket', 320, 72, 1, 20),
  ('demand_pin_24h', '24小时寻货置顶卡', '把你发布的一条寻货需求在公开大厅置顶 24 小时，商家优先看到（个人积分支付）', 'pin', 60, 24, 2, 30),
  ('demand_pin_72h', '72小时寻货置顶卡', '把你发布的一条寻货需求在公开大厅置顶 72 小时，曝光拉满（个人积分支付）', 'rocket', 160, 72, 2, 40)
 ) AS v("Key", "Name", "Description", "Icon", "Price", "Hours", "TargetKind", "Sort")
@@ -238,24 +227,14 @@ WHERE NOT EXISTS (SELECT 1 FROM "Products" m WHERE m."Key" = v."Key");
 
 -- ===== mall.商品置顶卡改名（历史行升级）=====
 UPDATE "Products" SET "Name" = '24小时商品置顶卡',
-    "Description" = '让一个在售商品在该型号商家列表置顶 24 小时（商家金定价，管理员金库支付；个人代付按汇率折算）',
+    "Description" = '让一个在售商品在该型号商家列表置顶 24 小时（轴承币定价，个人账户直接支付）',
     "TargetKind" = 1, "UpdatedAt" = (now() at time zone 'utc')
 WHERE "Key" = 'pin_24h' AND "Name" = '24小时置顶卡';
 UPDATE "Products" SET "Name" = '72小时商品置顶卡',
-    "Description" = '让一个在售商品在该型号商家列表置顶 72 小时（商家金定价，管理员金库支付；个人代付按汇率折算）',
+    "Description" = '让一个在售商品在该型号商家列表置顶 72 小时（轴承币定价，个人账户直接支付）',
     "TargetKind" = 1, "UpdatedAt" = (now() at time zone 'utc')
 WHERE "Key" = 'pin_72h' AND "Name" = '72小时置顶卡';
 
--- ===== merchantTasks.三条集体任务 =====
-INSERT INTO "MerchantTaskDefinitions" ("Id", "TaskKey", "Name", "Description", "MetricKey", "TargetValue", "Period", "RewardType", "RewardAmount", "Enabled", "SortOrder", "CreatedAt", "IsActive")
-SELECT gen_random_uuid(), 'merchant_corrections_week', '全员纠错周', '本自然周内成员纠错被采纳合计达标，全体在职成员各得积分', 'corrections', 5, 1, 1, 20, true, 1, now(), true
-WHERE NOT EXISTS (SELECT 1 FROM "MerchantTaskDefinitions" WHERE "TaskKey" = 'merchant_corrections_week');
-INSERT INTO "MerchantTaskDefinitions" ("Id", "TaskKey", "Name", "Description", "MetricKey", "TargetValue", "Period", "RewardType", "RewardAmount", "Enabled", "SortOrder", "CreatedAt", "IsActive")
-SELECT gen_random_uuid(), 'merchant_products_week', '全员上新周', '本自然周内新上架商品合计达标，商家金库获得推广奖励', 'products', 5, 1, 2, 100, true, 2, now(), true
-WHERE NOT EXISTS (SELECT 1 FROM "MerchantTaskDefinitions" WHERE "TaskKey" = 'merchant_products_week');
-INSERT INTO "MerchantTaskDefinitions" ("Id", "TaskKey", "Name", "Description", "MetricKey", "TargetValue", "Period", "RewardType", "RewardAmount", "Enabled", "SortOrder", "CreatedAt", "IsActive")
-SELECT gen_random_uuid(), 'merchant_treasury_month', '金库冲刺月', '本自然月金库入账合计达标，全体在职成员各得积分', 'treasury', 300, 2, 1, 50, true, 3, now(), true
-WHERE NOT EXISTS (SELECT 1 FROM "MerchantTaskDefinitions" WHERE "TaskKey" = 'merchant_treasury_month');
 """;
 
         /// <summary>
@@ -264,7 +243,7 @@ WHERE NOT EXISTS (SELECT 1 FROM "MerchantTaskDefinitions" WHERE "TaskKey" = 'mer
         private static async Task EnsureReferenceDataAsync(ApplicationDbContext context, ILogger logger)
         {
             await context.Database.ExecuteSqlRawAsync(ReferenceDataSql);
-            logger.LogInformation("参考数据（积分规则/段位/勋章/商城道具/商家任务）已校验完成");
+            logger.LogInformation("参考数据（积分规则/段位/勋章/商城道具）已校验完成");
         }
     }
 }

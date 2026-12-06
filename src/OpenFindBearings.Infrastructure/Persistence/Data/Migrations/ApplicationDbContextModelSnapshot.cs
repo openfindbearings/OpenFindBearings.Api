@@ -563,11 +563,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<DateTime?>("LastSearchAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int>("Level")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("integer")
-                        .HasDefaultValue(1);
-
                     b.Property<Guid?>("MergedToUserId")
                         .HasColumnType("uuid");
 
@@ -604,9 +599,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .HasColumnType("integer")
                         .HasDefaultValue(0);
 
-                    b.Property<DateTime?>("SubscriptionExpiry")
-                        .HasColumnType("timestamp with time zone");
-
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -623,13 +615,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
 
                     b.HasIndex("LastActiveAt");
 
-                    b.HasIndex("Level");
-
                     b.HasIndex("RegistrationSource");
 
                     b.HasIndex("IsGuest", "IsActive");
-
-                    b.HasIndex("Level", "IsActive");
 
                     b.ToTable("Users", (string)null);
                 });
@@ -1587,56 +1575,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .HasDatabaseName("IX_Offers_Sellable_Kind_Sort");
 
                     b.ToTable("Offers", (string)null);
-                });
-
-            modelBuilder.Entity("OpenFindBearings.Domain.Entities.PaymentRecord", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("Amount")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("OrderNo")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("PaidAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("PaymentMethod")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Plan")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("TransactionId")
-                        .HasColumnType("text");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("PaymentRecords");
                 });
 
             modelBuilder.Entity("OpenFindBearings.Domain.Entities.Permission", b =>
@@ -3517,17 +3455,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("Merchant");
-
-                    b.Navigation("User");
-                });
-
-            modelBuilder.Entity("OpenFindBearings.Domain.Entities.PaymentRecord", b =>
-                {
-                    b.HasOne("OpenFindBearings.Domain.Aggregates.User", "User")
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
 
                     b.Navigation("User");
                 });

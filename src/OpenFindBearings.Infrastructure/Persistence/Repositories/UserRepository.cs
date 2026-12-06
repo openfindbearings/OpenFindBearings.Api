@@ -310,23 +310,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<IEnumerable<User>> GetByLevelAsync(UserLevel level, CancellationToken cancellationToken = default)
-        {
-            return await _context.Users
-                .Where(u => u.Level == level && u.IsActive)
-                .ToListAsync(cancellationToken);
-        }
 
         /// <inheritdoc/>
-        public async Task<IEnumerable<User>> GetExpiringSubscriptionsAsync(DateTime threshold, CancellationToken cancellationToken = default)
-        {
-            return await _context.Users
-                .Where(u => u.Level == UserLevel.Premium &&
-                       u.SubscriptionExpiry != null &&
-                       u.SubscriptionExpiry <= threshold &&
-                       u.IsActive)
-                .ToListAsync(cancellationToken);
-        }
 
         /// <inheritdoc/>
         public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)

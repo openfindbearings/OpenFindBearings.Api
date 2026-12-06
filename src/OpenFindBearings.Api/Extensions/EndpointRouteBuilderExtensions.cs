@@ -53,7 +53,7 @@ namespace OpenFindBearings.Api.Extensions
         app.MapAchievementEndpoints();
         // v2.3.0 商城虚拟权益：目录/兑换/我的订单 + Admin 目录管理
         app.MapMallEndpoints();
-        // v2.4.0 商家经济：商家挂礼/金库/礼品订单 + 审核退款
+        
         // v2.10.1 游戏中心：/api/games/{key}/* 插件式统一端点（IGameProvider 按 Key 路由）
         app.MapGameEndpoints();
 

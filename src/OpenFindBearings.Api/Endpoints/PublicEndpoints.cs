@@ -327,7 +327,7 @@ namespace OpenFindBearings.Api.Endpoints
                 var currentUserId = httpContext.GetUserId();
                 var isAuthenticated = currentUserId.HasValue;  // 获取登录状态
 
-                // 改动说明（v2.6.0 商家主页）：透传 UserId——详情据此输出成员标记/角色/集体任务达成数
+                // 改动说明（v2.6.0 商家主页）：透传 UserId——详情据此输出成员标记/角色/履约达成数
                 var query = new GetMerchantQuery
                 {
                     Id = id,

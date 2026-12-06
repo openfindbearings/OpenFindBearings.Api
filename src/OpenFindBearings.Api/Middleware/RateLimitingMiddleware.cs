@@ -154,21 +154,18 @@ namespace OpenFindBearings.Api.Middleware
                 // 从数据库读取限流配置
                 var guestLimit = await configRepo.GetValueAsync("RateLimit.Guest.RequestsPerMinute", 30);
                 var userLimit = await configRepo.GetValueAsync("RateLimit.User.RequestsPerMinute", 60);
-                var premiumLimit = await configRepo.GetValueAsync("RateLimit.Premium.RequestsPerMinute", 120);
 
                 _cachedLimits = new Dictionary<string, int>
                 {
                     ["guest"] = guestLimit,
                     ["user"] = userLimit,
-                    ["vip"] = premiumLimit,
                     ["merchant"] = 200,
                     ["admin"] = 500
                 };
 
                 _cacheExpireTime = DateTime.UtcNow.Add(_cacheDuration);
 
-                _logger.LogDebug("限流配置已刷新: Guest={Guest}, User={User}, Premium={Premium}",
-                    guestLimit, userLimit, premiumLimit);
+                _logger.LogDebug("限流配置已刷新: Guest={Guest}, User={User}", guestLimit, userLimit);
             }
             catch (Exception ex)
             {
@@ -177,7 +174,6 @@ namespace OpenFindBearings.Api.Middleware
                 {
                     ["guest"] = 30,
                     ["user"] = 60,
-                    ["vip"] = 120,
                     ["merchant"] = 200,
                     ["admin"] = 500
                 };

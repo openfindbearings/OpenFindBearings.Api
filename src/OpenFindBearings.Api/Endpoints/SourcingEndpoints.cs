@@ -171,7 +171,7 @@ namespace OpenFindBearings.Api.Endpoints
                         }
                         var items = await responseRepository.GetItemsAsync(r.Id, httpContext.RequestAborted);
                         // 改动说明（v1.5.0 证据力体系 P1）：逐条透出商家实力摘要——
-                        // 在售商品数（现货凭证）+ 集体任务累计达成（历史履约能力）+ 公司名，
+                        // 在售商品数（现货凭证）+ 履约累计达成（历史履约能力）+ 公司名，
                         // 发布人选定前的判断依据从"自述文本"升级为"结构化证据"
                         // 改动说明（v1.8.2 在售口径统一）：摘要口径改"公域可见商品数"（出售中+补货中），
                         //   与该商家等级/寻货匹配一致——旧口径只算出售中，会出现"能被匹配却显示 0 件"的展示矛盾

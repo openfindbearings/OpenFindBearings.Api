@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OpenFindBearings.Domain.Aggregates;
 using OpenFindBearings.Domain.Enums;
@@ -42,14 +42,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
 
             builder.Property(u => u.GuestSessionId)
                 .HasMaxLength(100);
-
-            // ============ 会员信息 ============
-            builder.Property(u => u.Level)
-                .HasConversion<int>()
-                .HasDefaultValue(UserLevel.Free)
-                .HasSentinel(UserLevel.Free);
-
-            builder.Property(u => u.SubscriptionExpiry);
 
             // ============ 注册信息 ============
             builder.Property(u => u.RegistrationSource)
@@ -141,14 +133,12 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
             builder.HasIndex(u => u.IsGuest);
             builder.HasIndex(u => u.GuestSessionId);
 
-            builder.HasIndex(u => u.Level);
             builder.HasIndex(u => u.RegistrationSource);
             builder.HasIndex(u => u.IsActive);
             builder.HasIndex(u => u.LastActiveAt);
 
             // 组合索引
             builder.HasIndex(u => new { u.IsGuest, u.IsActive });
-            builder.HasIndex(u => new { u.Level, u.IsActive });
         }
     }
 }

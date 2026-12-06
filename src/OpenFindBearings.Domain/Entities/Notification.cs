@@ -43,7 +43,6 @@ namespace OpenFindBearings.Domain.Entities
         /// <summary>新礼品订单通知（发给商家管理员）</summary>
         public const string TypeGiftOrder = "gift_order";
         /// <summary>礼品订单自动确认结算通知（发给商家管理员）</summary>
-        public const string TypeGiftSettlement = "gift_settlement";
         // 改动说明（v1.0.1 评价系统）：举报处理结果通知举报人
         public const string TypeReviewReportHandled = "review_report_handled";
         /// <summary>纠错业务对象类型（bizType，跳转定位纠错详情）</summary>
