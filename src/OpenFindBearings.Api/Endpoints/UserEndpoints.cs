@@ -298,8 +298,7 @@ namespace OpenFindBearings.Api.Endpoints
                 var userId = currentUser.UserId.Value;
                 var (_, benefitCount) = await benefits.GetByUserPagedAsync(
                     userId, 1, 1, 1, httpContext.RequestAborted);
-                var pendingShipCount = await orders.CountByUserAsync(
-                    userId, 1, httpContext.RequestAborted);
+                var pendingShipCount = await orders.CountByUserAsync(userId, httpContext.RequestAborted);
 
                 return ApiResponseHelper.Ok(new { benefitCount, pendingShipCount }, httpContext: httpContext);
             })
@@ -307,6 +306,7 @@ namespace OpenFindBearings.Api.Endpoints
             .WithSummary("我的页角标汇总")
             .WithDescription("benefitCount=生效中权益数，pendingShipCount=待发货订单数");
             #endregion
+
 
             // ============ 1.2 轴承收藏 ============
 
@@ -1058,5 +1058,5 @@ namespace OpenFindBearings.Api.Endpoints
     public record SetDefaultMerchantRequest(Guid MerchantId);
 
 /// <summary>保存我的页快捷卡片请求（v1.59.33）；null 视同空列表</summary>
-public record SetMyGridKeysRequest(List<string>? Keys);
+    public record SetMyGridKeysRequest(List<string>? Keys);
 }

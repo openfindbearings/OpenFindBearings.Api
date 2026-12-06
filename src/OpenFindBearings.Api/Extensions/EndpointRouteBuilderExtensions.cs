@@ -34,6 +34,9 @@ namespace OpenFindBearings.Api.Extensions
             // 管理员接口（需管理员角色）
             app.MapAdminEndpoints();
 
+            // 内部服务接口（商品库存/积分，仅校验 X-Internal-Token）
+            app.MapInternalEndpoints();
+
         // 改动说明：站内信端点（消息中心/未读角标）
         app.MapNotificationEndpoints();
 
@@ -51,7 +54,6 @@ namespace OpenFindBearings.Api.Extensions
         // v2.3.0 商城虚拟权益：目录/兑换/我的订单 + Admin 目录管理
         app.MapMallEndpoints();
         // v2.4.0 商家经济：商家挂礼/金库/礼品订单 + 审核退款
-        app.MapMerchantGiftEndpoints();
         // v2.10.1 游戏中心：/api/games/{key}/* 插件式统一端点（IGameProvider 按 Key 路由）
         app.MapGameEndpoints();
 

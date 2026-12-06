@@ -101,7 +101,6 @@ namespace OpenFindBearings.Api.Endpoints
                 [FromServices] IMerchantMemberRepository memberRepository,
                 [FromServices] IUserRepository userRepository,
                 [FromServices] IMerchantBearingRepository merchantBearingRepository,
-                [FromServices] IMerchantTaskRepository taskRepository,
                 // 改动说明（v2.12.0 等级玩法）：应答铭牌——批量落档经办人段位（防 N+1）
                 [FromServices] OpenFindBearings.Domain.Repositories.IPointAccountRepository pointAccountRepository,
                 [FromServices] OpenFindBearings.Domain.Repositories.IPointLevelRepository pointLevelRepository,
@@ -177,7 +176,6 @@ namespace OpenFindBearings.Api.Endpoints
                         // 改动说明（v1.8.2 在售口径统一）：摘要口径改"公域可见商品数"（出售中+补货中），
                         //   与该商家等级/寻货匹配一致——旧口径只算出售中，会出现"能被匹配却显示 0 件"的展示矛盾
                         var onSaleCount = await merchantBearingRepository.CountPubliclyVisibleAsync(r.MerchantId, httpContext.RequestAborted);
-                        var completedTaskCount = await taskRepository.CountCompletionsAsync(r.MerchantId, httpContext.RequestAborted);
                         levelMap.TryGetValue(r.RespondedUserId, out var responderLevel);
                         fullResponses.Add(new
                         {
@@ -190,7 +188,6 @@ namespace OpenFindBearings.Api.Endpoints
                             merchantGradeDisplay = merchant?.GetGradeDisplayName(),
                             companyName = merchant?.CompanyName,
                             onSaleCount,
-                            completedTaskCount,
                             // 改动说明（v2.12.0 等级玩法铭牌曝光）：经办人段位（无账户=Lv1 青铜，
                             // 铭牌仍展示——低段位也是真实信号）
                             responderLevel = responderLevel.Level > 0 ? responderLevel.Level : 1,

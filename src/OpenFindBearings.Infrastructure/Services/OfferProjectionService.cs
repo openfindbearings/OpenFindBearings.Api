@@ -47,31 +47,26 @@ namespace OpenFindBearings.Infrastructure.Services
                     OfferSourceType.Bearing, m.Id, OfferSellerType.Merchant, OfferKind.Bearing,
                     m.Bearing?.PartNumber ?? "未命名型号",
                     m.ImageUrls is { Length: > 0 } ? m.ImageUrls[0] : m.Bearing?.Image2DUrl,
-                    ProductPriceMode.Cash, m.NumericPrice, null, null, null,
+                    m.NumericPrice, null, null,
                     true, pinned ? 0 : 100, m.UpdatedAt ?? m.CreatedAt);
                 await _context.Set<Offer>().AddAsync(offer, cancellationToken);
                 count++;
             }
 
-            // 通用商品：上架且（平台商品或已审核商家商品）
+            // 服务权益商品：上架且有库存
             var products = await _context.Set<Product>()
-                .Where(p => p.Enabled && p.IsActive
-                    && (p.OwnerMerchantId == null || p.AuditState == ProductAuditState.Approved))
+                .Where(p => p.Enabled && p.IsActive)
                 .ToListAsync(cancellationToken);
 
             foreach (var p in products)
             {
-                var kind = p.Kind == ProductKind.Physical ? OfferKind.Physical : OfferKind.Service;
-                var seller = p.IssuerType == ProductIssuerType.Platform
-                    ? OfferSellerType.Platform : OfferSellerType.Merchant;
-                // 排序分层：实物商品 1000+排序、服务权益 2000+排序，同层按商品 SortOrder 升序
-                var weight = kind == OfferKind.Physical ? 1000 + p.SortOrder : 2000 + p.SortOrder;
+                // 服务权益排序分层：2000+排序，同层按商品 SortOrder 升序
+                var weight = 2000 + p.SortOrder;
                 var stock = p.Stock < 0 ? (int?)null : Math.Max(p.Stock - p.SoldCount, 0);
 
                 var offer = Offer.Create(
-                    OfferSourceType.Product, p.Id, seller, kind, p.Name, p.Icon,
-                    p.PriceMode, p.CashPrice, p.PointsPrice, p.PointsDeductCap, stock,
-                    p.IsSellable, weight, p.UpdatedAt ?? p.CreatedAt);
+                    OfferSourceType.Product, p.Id, OfferSellerType.Platform, OfferKind.Service, p.Name, p.Icon,
+                    null, p.PointsPrice, stock, p.IsSellable, weight, p.UpdatedAt ?? p.CreatedAt);
                 await _context.Set<Offer>().AddAsync(offer, cancellationToken);
                 count++;
             }
@@ -111,14 +106,14 @@ namespace OpenFindBearings.Infrastructure.Services
             if (existing == null)
             {
                 var offer = Offer.Create(OfferSourceType.Bearing, m.Id, OfferSellerType.Merchant, OfferKind.Bearing,
-                    title, cover, ProductPriceMode.Cash, m.NumericPrice, null, null, null,
+                    title, cover, m.NumericPrice, null, null,
                     true, pinned ? 0 : 100, m.UpdatedAt ?? m.CreatedAt);
                 await _context.Set<Offer>().AddAsync(offer, cancellationToken);
             }
             else
             {
                 existing.Sync(OfferSourceType.Bearing, m.Id, OfferSellerType.Merchant, OfferKind.Bearing,
-                    title, cover, ProductPriceMode.Cash, m.NumericPrice, null, null, null,
+                    title, cover, m.NumericPrice, null, null,
                     true, pinned ? 0 : 100, m.UpdatedAt ?? m.CreatedAt);
             }
             await _context.SaveChangesAsync(cancellationToken);
@@ -142,25 +137,20 @@ namespace OpenFindBearings.Infrastructure.Services
                 return;
             }
 
-            var kind = p.Kind == ProductKind.Physical ? OfferKind.Physical : OfferKind.Service;
-            var seller = p.IssuerType == ProductIssuerType.Platform
-                ? OfferSellerType.Platform : OfferSellerType.Merchant;
-            // 排序分层：实物商品 1000+排序、服务权益 2000+排序，同层按商品 SortOrder 升序
-                var weight = kind == OfferKind.Physical ? 1000 + p.SortOrder : 2000 + p.SortOrder;
+            // 服务权益排序分层：2000+排序，同层按商品 SortOrder 升序
+            var weight = 2000 + p.SortOrder;
             var stock = p.Stock < 0 ? (int?)null : Math.Max(p.Stock - p.SoldCount, 0);
 
             if (existing == null)
             {
-                var offer = Offer.Create(OfferSourceType.Product, p.Id, seller, kind, p.Name, p.Icon,
-                    p.PriceMode, p.CashPrice, p.PointsPrice, p.PointsDeductCap, stock,
-                    true, weight, p.UpdatedAt ?? p.CreatedAt);
+                var offer = Offer.Create(OfferSourceType.Product, p.Id, OfferSellerType.Platform, OfferKind.Service,
+                    p.Name, p.Icon, null, p.PointsPrice, stock, true, weight, p.UpdatedAt ?? p.CreatedAt);
                 await _context.Set<Offer>().AddAsync(offer, cancellationToken);
             }
             else
             {
-                existing.Sync(OfferSourceType.Product, p.Id, seller, kind, p.Name, p.Icon,
-                    p.PriceMode, p.CashPrice, p.PointsPrice, p.PointsDeductCap, stock,
-                    true, weight, p.UpdatedAt ?? p.CreatedAt);
+                existing.Sync(OfferSourceType.Product, p.Id, OfferSellerType.Platform, OfferKind.Service,
+                    p.Name, p.Icon, null, p.PointsPrice, stock, true, weight, p.UpdatedAt ?? p.CreatedAt);
             }
             await _context.SaveChangesAsync(cancellationToken);
         }
