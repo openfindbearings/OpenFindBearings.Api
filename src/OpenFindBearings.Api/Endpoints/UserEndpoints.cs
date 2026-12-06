@@ -269,7 +269,7 @@ namespace OpenFindBearings.Api.Endpoints
                     {
                         id = b.Id,
                         productId = b.ProductId,
-                        name = nameMap.TryGetValue(b.ProductId, out var n) ? n : b.BenefitType,
+                        name = nameMap.TryGetValue(b.ProductId, out var n) ? n : "权益卡",
                         benefitType = b.BenefitType,
                         targetRef = b.TargetRef,
                         startAt = b.StartAt,
@@ -282,6 +282,30 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("GetMyBenefits")
             .WithSummary("我的权益")
             .WithDescription("已购权益卡（置顶卡等），1=生效中 / 3=已过期，到期按 EndAt 惰性判定");
+
+            /// <summary>
+            /// 我的页角标汇总（v3.2.1）：生效中权益数 + 待发货订单数。
+            /// </summary>
+            group.MapGet("/summary", async (
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] OpenFindBearings.Domain.Repositories.IUserBenefitRepository benefits,
+                [FromServices] OpenFindBearings.Domain.Repositories.IProductOrderRepository orders,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var userId = currentUser.UserId.Value;
+                var (_, benefitCount) = await benefits.GetByUserPagedAsync(
+                    userId, 1, 1, 1, httpContext.RequestAborted);
+                var pendingShipCount = await orders.CountByUserAsync(
+                    userId, 1, httpContext.RequestAborted);
+
+                return ApiResponseHelper.Ok(new { benefitCount, pendingShipCount }, httpContext: httpContext);
+            })
+            .WithName("GetMySummary")
+            .WithSummary("我的页角标汇总")
+            .WithDescription("benefitCount=生效中权益数，pendingShipCount=待发货订单数");
             #endregion
 
             // ============ 1.2 轴承收藏 ============
