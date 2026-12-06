@@ -1,4 +1,5 @@
 using OpenFindBearings.Domain.Abstractions;
+using OpenFindBearings.Domain.Enums;
 
 namespace OpenFindBearings.Domain.Entities
 {
@@ -32,6 +33,9 @@ namespace OpenFindBearings.Domain.Entities
 
         /// <summary>剩余次数（次数型权益；时长型为 null）</summary>
         public int? RemainingCount { get; private set; }
+
+        /// <summary>持有状态（v3.1.0）：开源即时使用时恒为 Active；闭源囤积先 Unused，使用时激活</summary>
+        public UserBenefitStatus Status { get; private set; } = UserBenefitStatus.Active;
 
         /// <summary>EF 无参构造</summary>
         protected UserBenefit() { }

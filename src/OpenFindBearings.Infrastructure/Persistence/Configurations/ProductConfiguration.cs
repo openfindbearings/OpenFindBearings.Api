@@ -91,6 +91,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
                 .HasDatabaseName("IX_UserBenefits_EndAt");
 
             builder.Property(b => b.BenefitType).IsRequired().HasMaxLength(64);
+            // v3.1.0 持有状态：开源恒为 Active，闭源囤积模式复用同列
+            builder.Property(b => b.Status).IsRequired();
         }
 
         /// <summary>
