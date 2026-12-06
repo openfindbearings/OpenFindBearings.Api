@@ -82,17 +82,11 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
         public DbSet<Product> Products { get; set; }
         public DbSet<ProductOrder> ProductOrders { get; set; }
         public DbSet<UserBenefit> UserBenefits { get; set; }
-        /// <summary>买家收货地址（v3.3.0）</summary>
-        public DbSet<UserAddress> UserAddresses { get; set; }
         public DbSet<Offer> Offers { get; set; }
 
         // v2.4.0 商家经济：商家金库账户与流水
-        public DbSet<MerchantPointAccount> MerchantPointAccounts { get; set; }
-        public DbSet<MerchantPointTransaction> MerchantPointTransactions { get; set; }
 
         // v2.6.0 集体任务与排行：任务定义 + 完成台账
-        public DbSet<MerchantTaskDefinition> MerchantTaskDefinitions { get; set; }
-        public DbSet<MerchantTaskCompletion> MerchantTaskCompletions { get; set; }
         // v1.0.0 评价系统：评价主表、举报表、敏感词词库
         public DbSet<OpenFindBearings.Domain.Entities.TradeReview> TradeReviews { get; set; }
         public DbSet<OpenFindBearings.Domain.Entities.ReviewReport> ReviewReports { get; set; }

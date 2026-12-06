@@ -1,6 +1,5 @@
 using Microsoft.EntityFrameworkCore;
 using OpenFindBearings.Domain.Entities;
-using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
 using OpenFindBearings.Infrastructure.Persistence.Data;
 using OpenFindBearings.Infrastructure.Persistence.Extensions;
@@ -8,7 +7,7 @@ using OpenFindBearings.Infrastructure.Persistence.Extensions;
 namespace OpenFindBearings.Infrastructure.Persistence.Repositories
 {
     /// <summary>
-    /// 商品目录仓储实现（v3.0.0）：实时读不缓存，平台改价即时生效。
+    /// 服务权益目录仓储实现：实时读不缓存，平台改价即时生效。
     /// </summary>
     public class ProductRepository : IProductRepository
     {
@@ -24,8 +23,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         public Task<List<Product>> GetSellableAsync(CancellationToken cancellationToken = default)
         {
             return _context.Set<Product>()
-                .Where(p => p.Enabled && p.IsActive
-                    && (p.OwnerMerchantId == null || p.AuditState == ProductAuditState.Approved))
+                .Where(p => p.Enabled && p.IsActive)
                 .OrderBy(p => p.SortOrder)
                 .ToListAsync(cancellationToken);
         }
@@ -59,24 +57,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
-        public Task<List<Product>> GetByOwnerAsync(Guid merchantId, CancellationToken cancellationToken = default)
-        {
-            return _context.Set<Product>()
-                .Where(p => p.OwnerMerchantId == merchantId)
-                .OrderByDescending(p => p.CreatedAt)
-                .ToListAsync(cancellationToken);
-        }
-
-        /// <inheritdoc/>
-        public Task<List<Product>> GetPendingAsync(CancellationToken cancellationToken = default)
-        {
-            return _context.Set<Product>()
-                .Where(p => p.OwnerMerchantId != null && p.AuditState == ProductAuditState.Pending && p.IsActive)
-                .OrderBy(p => p.CreatedAt)
-                .ToListAsync(cancellationToken);
-        }
-
-        /// <inheritdoc/>
         public Task UpdateAsync(Product product, CancellationToken cancellationToken = default)
         {
             _context.MarkModified(product);
@@ -86,18 +66,15 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         /// <inheritdoc/>
         public async Task<int> DeleteByOwnerAsync(Guid merchantId, CancellationToken cancellationToken = default)
         {
-            return await _context.Set<Product>()
-                .Where(p => p.OwnerMerchantId == merchantId)
-                .ExecuteDeleteAsync(cancellationToken);
+            // 服务权益不再归属商户，保留方法用于历史数据清理兼容
+            return await Task.FromResult(0);
         }
 
         /// <inheritdoc/>
         public async Task<int> OffShelfByOwnerAsync(Guid merchantId, CancellationToken cancellationToken = default)
         {
-            // 批量下架：保留行供历史订单快照，仅停售
-            return await _context.Set<Product>()
-                .Where(p => p.OwnerMerchantId == merchantId && p.Enabled)
-                .ExecuteUpdateAsync(s => s.SetProperty(p => p.Enabled, false), cancellationToken);
+            // 服务权益不再归属商户，保留方法用于历史数据清理兼容
+            return await Task.FromResult(0);
         }
 
         /// <inheritdoc/>
@@ -112,7 +89,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
     }
 
     /// <summary>
-    /// 商品订单仓储实现（v3.0.0）：兑换凭据写入、我的订单分页、注销级联清理。
+    /// 权益兑换订单仓储实现：兑换凭据写入、我的订单分页、注销级联清理。
     /// </summary>
     public class ProductOrderRepository : IProductOrderRepository
     {
@@ -145,12 +122,10 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
-        public Task<int> CountByUserAsync(Guid userId, int? shipStatus, CancellationToken cancellationToken = default)
+        public Task<int> CountByUserAsync(Guid userId, CancellationToken cancellationToken = default)
         {
-            var query = _context.Set<ProductOrder>().Where(o => o.UserId == userId && o.IsActive);
-            if (shipStatus.HasValue)
-                query = query.Where(o => (int)o.ShipStatus == shipStatus.Value);
-            return query.CountAsync(cancellationToken);
+            return _context.Set<ProductOrder>()
+                .CountAsync(o => o.UserId == userId && o.IsActive, cancellationToken);
         }
 
         /// <inheritdoc/>
@@ -183,67 +158,10 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
             var product = await _context.Set<Product>().FirstOrDefaultAsync(p => p.Id == order.ProductId, cancellationToken);
             return (order, product);
         }
-
-        /// <inheritdoc/>
-        public async Task<(List<ProductOrder> Items, int Total)> GetByOwnerMerchantPagedAsync(
-            Guid merchantId, int? shipStatus, int page, int pageSize, CancellationToken cancellationToken = default)
-        {
-            var query = _context.Set<ProductOrder>()
-                .Where(o => o.IsActive)
-                .Join(_context.Set<Product>().Where(p => p.OwnerMerchantId == merchantId),
-                    o => o.ProductId, p => p.Id, (o, p) => o);
-
-            if (shipStatus.HasValue)
-                query = query.Where(o => (int)o.ShipStatus == shipStatus.Value);
-
-            var total = await query.CountAsync(cancellationToken);
-            var items = await query
-                .OrderByDescending(o => o.CreatedAt)
-                .Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100))
-                .Take(Math.Clamp(pageSize, 1, 100))
-                .ToListAsync(cancellationToken);
-            return (items, total);
-        }
-
-        /// <inheritdoc/>
-        public async Task<int> CountGiftReceiverSinceAsync(string phone, string address, DateTime sinceUtc,
-            CancellationToken cancellationToken = default)
-        {
-            var byPhone = await _context.Set<ProductOrder>()
-                .CountAsync(o => o.ReceiverPhone == phone && o.CreatedAt >= sinceUtc
-                    && o.Status != ProductOrderStatus.Refunded, cancellationToken);
-            var byAddress = await _context.Set<ProductOrder>()
-                .CountAsync(o => o.ReceiverAddress == address && o.CreatedAt >= sinceUtc
-                    && o.Status != ProductOrderStatus.Refunded, cancellationToken);
-            return Math.Max(byPhone, byAddress);
-        }
-
-        /// <inheritdoc/>
-        public Task<List<ProductOrder>> GetAutoConfirmableAsync(DateTime shippedBeforeUtc, int limit,
-            CancellationToken cancellationToken = default)
-        {
-            return _context.Set<ProductOrder>()
-                .Where(o => o.ShipStatus == ProductOrderShipStatus.Shipped
-                    && o.ShippedAt != null && o.ShippedAt <= shippedBeforeUtc)
-                .OrderBy(o => o.ShippedAt)
-                .Take(limit)
-                .ToListAsync(cancellationToken);
-        }
-
-        /// <inheritdoc/>
-        public Task<List<ProductOrder>> GetEscrowGiftOrdersAsync(int limit, CancellationToken cancellationToken = default)
-        {
-            return _context.Set<ProductOrder>()
-                .Where(o => (o.ShipStatus == ProductOrderShipStatus.ToShip || o.ShipStatus == ProductOrderShipStatus.Shipped)
-                    && o.Status != ProductOrderStatus.Refunded)
-                .OrderByDescending(o => o.CreatedAt)
-                .Take(limit)
-                .ToListAsync(cancellationToken);
-        }
     }
 
     /// <summary>
-    /// 权益持有仓储实现（v3.0.0）：购买后的生效凭据与次数余额。
+    /// 权益持有仓储实现：购买后的生效凭据与次数余额。
     /// </summary>
     public class UserBenefitRepository : IUserBenefitRepository
     {
@@ -262,8 +180,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
-        public Task<List<UserBenefit>> GetActiveAsync(Guid userId, string? benefitType,
-            CancellationToken cancellationToken = default)
+        public Task<List<UserBenefit>> GetActiveAsync(Guid userId, string? benefitType, CancellationToken cancellationToken = default)
         {
             var now = DateTime.UtcNow;
             var query = _context.Set<UserBenefit>()
@@ -275,24 +192,16 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
-        public Task UpdateAsync(UserBenefit benefit, CancellationToken cancellationToken = default)
-        {
-            _context.MarkModified(benefit);
-            return Task.CompletedTask;
-        }
-
-        /// <inheritdoc/>
         public async Task<(List<UserBenefit> Items, int Total)> GetByUserPagedAsync(Guid userId, int? status,
             int page, int pageSize, CancellationToken cancellationToken = default)
         {
             var now = DateTime.UtcNow;
             var query = _context.Set<UserBenefit>().Where(b => b.UserId == userId && b.IsActive);
 
-            // 状态过滤按惰性判定：EndAt 到期即视为已过期，不依赖后台任务落库
             if (status == 1)
-                query = query.Where(b => b.Status == UserBenefitStatus.Active && (b.EndAt == null || b.EndAt > now));
+                query = query.Where(b => b.EndAt == null || b.EndAt > now);
             else if (status == 3)
-                query = query.Where(b => b.Status == UserBenefitStatus.Expired || (b.EndAt != null && b.EndAt <= now));
+                query = query.Where(b => b.EndAt != null && b.EndAt <= now);
 
             var total = await query.CountAsync(cancellationToken);
             var items = await query
@@ -302,10 +211,17 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
                 .ToListAsync(cancellationToken);
             return (items, total);
         }
+
+        /// <inheritdoc/>
+        public Task UpdateAsync(UserBenefit benefit, CancellationToken cancellationToken = default)
+        {
+            _context.MarkModified(benefit);
+            return Task.CompletedTask;
+        }
     }
 
     /// <summary>
-    /// 货架投影仓储实现（v3.0.0）：商城与订单只读本表。
+    /// 货架投影仓储实现：商城只读本表。
     /// </summary>
     public class OfferRepository : IOfferRepository
     {
@@ -318,23 +234,22 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<(List<Offer> Items, int Total)> GetPagedAsync(int? kind, int? sellerType,
-            string? keyword, int page, int pageSize, CancellationToken cancellationToken = default)
+        public async Task<(List<Offer> Items, int Total)> GetPagedAsync(int? kind, int? sellerType, string? keyword,
+            int page, int pageSize, CancellationToken cancellationToken = default)
         {
             var query = _context.Set<Offer>().Where(o => o.Sellable && o.IsActive);
             if (kind.HasValue) query = query.Where(o => (int)o.Kind == kind.Value);
             if (sellerType.HasValue) query = query.Where(o => (int)o.SellerType == sellerType.Value);
-            // v3.0.0 统一搜索：按标题模糊匹配，覆盖轴承型号与商品名称
             if (!string.IsNullOrWhiteSpace(keyword))
             {
-                var kw = $"%{keyword.Trim()}%";
-                query = query.Where(o => EF.Functions.ILike(o.Title, kw));
+                var kw = keyword.Trim();
+                query = query.Where(o => EF.Functions.ILike(o.Title, $"%{kw}%"));
             }
 
             var total = await query.CountAsync(cancellationToken);
             var items = await query
                 .OrderBy(o => o.SortWeight)
-                .ThenByDescending(o => o.SourceUpdatedAt)
+                .ThenByDescending(o => o.UpdatedAt ?? o.CreatedAt)
                 .Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100))
                 .Take(Math.Clamp(pageSize, 1, 100))
                 .ToListAsync(cancellationToken);
@@ -368,9 +283,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
-        public async Task<int> ClearAsync(CancellationToken cancellationToken = default)
+        public Task<int> ClearAsync(CancellationToken cancellationToken = default)
         {
-            return await _context.Set<Offer>().ExecuteDeleteAsync(cancellationToken);
+            return _context.Set<Offer>().ExecuteDeleteAsync(cancellationToken);
         }
     }
 }

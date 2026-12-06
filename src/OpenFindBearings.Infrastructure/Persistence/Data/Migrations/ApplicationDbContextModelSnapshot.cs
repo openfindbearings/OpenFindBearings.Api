@@ -1455,206 +1455,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.ToTable("MerchantMembers", (string)null);
                 });
 
-            modelBuilder.Entity("OpenFindBearings.Domain.Entities.MerchantPointAccount", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("Balance")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<Guid>("MerchantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("TotalEarned")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TotalSpent")
-                        .HasColumnType("integer");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<uint>("xmin")
-                        .IsConcurrencyToken()
-                        .ValueGeneratedOnAddOrUpdate()
-                        .HasColumnType("xid")
-                        .HasColumnName("xmin");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("MerchantId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MerchantPointAccounts_MerchantId");
-
-                    b.ToTable("MerchantPointAccounts", (string)null);
-                });
-
-            modelBuilder.Entity("OpenFindBearings.Domain.Entities.MerchantPointTransaction", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("Amount")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("BalanceAfter")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("BizId")
-                        .HasMaxLength(160)
-                        .HasColumnType("character varying(160)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<int>("Direction")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("GrantType")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<Guid>("MerchantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("Remark")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("BizId")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MerchantPointTransactions_BizId")
-                        .HasFilter("\"BizId\" IS NOT NULL");
-
-                    b.HasIndex("MerchantId", "CreatedAt")
-                        .HasDatabaseName("IX_MerchantPointTx_Merchant_Created");
-
-                    b.HasIndex("MerchantId", "GrantType", "CreatedAt")
-                        .HasDatabaseName("IX_MerchantPointTx_Merchant_Type_Created");
-
-                    b.ToTable("MerchantPointTransactions", (string)null);
-                });
-
-            modelBuilder.Entity("OpenFindBearings.Domain.Entities.MerchantTaskCompletion", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<Guid>("MerchantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int>("MetricValue")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("PeriodKey")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)");
-
-                    b.Property<string>("TaskKey")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TaskKey", "MerchantId", "PeriodKey")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MerchantTaskCompletions_Task_Merchant_Period");
-
-                    b.ToTable("MerchantTaskCompletions", (string)null);
-                });
-
-            modelBuilder.Entity("OpenFindBearings.Domain.Entities.MerchantTaskDefinition", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Description")
-                        .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.Property<bool>("Enabled")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("MetricKey")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<int>("Period")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("RewardAmount")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("RewardType")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("SortOrder")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("TargetValue")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("TaskKey")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TaskKey")
-                        .IsUnique()
-                        .HasDatabaseName("UX_MerchantTaskDefinitions_Key");
-
-                    b.ToTable("MerchantTaskDefinitions", (string)null);
-                });
-
             modelBuilder.Entity("OpenFindBearings.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1745,13 +1545,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("PointsDeductCap")
-                        .HasColumnType("integer");
-
                     b.Property<int?>("PointsPrice")
-                        .HasColumnType("integer");
-
-                    b.Property<int>("PriceMode")
                         .HasColumnType("integer");
 
                     b.Property<bool>("Sellable")
@@ -2137,17 +1931,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<string>("AuditRemark")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.Property<int>("AuditState")
-                        .HasColumnType("integer");
-
-                    b.Property<decimal?>("CashPrice")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -2170,37 +1953,18 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
-                    b.Property<int>("IssuerType")
-                        .HasColumnType("integer");
-
                     b.Property<string>("Key")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
-
-                    b.Property<int>("Kind")
-                        .HasColumnType("integer");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
-                    b.Property<Guid?>("OwnerMerchantId")
-                        .HasColumnType("uuid");
-
-                    b.Property<int?>("PointsDeductCap")
-                        .HasColumnType("integer");
-
                     b.Property<int>("PointsPrice")
                         .HasColumnType("integer");
-
-                    b.Property<int>("PriceMode")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ServiceSpec")
-                        .HasMaxLength(2048)
-                        .HasColumnType("character varying(2048)");
 
                     b.Property<int>("SoldCount")
                         .HasColumnType("integer");
@@ -2223,11 +1987,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_Products_Key");
 
-                    b.HasIndex("OwnerMerchantId", "AuditState")
-                        .HasDatabaseName("IX_Products_Owner_Audit");
-
-                    b.HasIndex("Kind", "Enabled", "SortOrder")
-                        .HasDatabaseName("IX_Products_Kind_Enabled_Sort");
+                    b.HasIndex("Enabled", "SortOrder")
+                        .HasDatabaseName("IX_Products_Enabled_Sort");
 
                     b.ToTable("Products", (string)null);
                 });
@@ -2237,10 +1998,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
-
-                    b.Property<decimal?>("CashPaid")
-                        .HasPrecision(18, 2)
-                        .HasColumnType("numeric(18,2)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -2255,9 +2012,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
-
-                    b.Property<int>("OrderType")
-                        .HasColumnType("integer");
 
                     b.Property<int>("PointsSpent")
                         .HasColumnType("integer");
@@ -2275,34 +2029,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)");
 
-                    b.Property<DateTime?>("ReceivedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("ReceiverAddress")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)");
-
-                    b.Property<string>("ReceiverName")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
-                    b.Property<string>("ReceiverPhone")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)");
-
                     b.Property<string>("Remark")
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
-
-                    b.Property<int>("ShipStatus")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ShipTracking")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.Property<DateTime?>("ShippedAt")
-                        .HasColumnType("timestamp with time zone");
 
                     b.Property<int>("Status")
                         .HasColumnType("integer");
@@ -2324,9 +2053,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
 
                     b.HasIndex("ProductId")
                         .HasDatabaseName("IX_ProductOrders_Product");
-
-                    b.HasIndex("ShipStatus", "ShippedAt")
-                        .HasDatabaseName("IX_ProductOrders_Ship_Shipped");
 
                     b.HasIndex("UserId", "CreatedAt")
                         .HasDatabaseName("IX_ProductOrders_User_Created");
@@ -2972,62 +2698,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.HasIndex("MerchantId", "Status", "PublishedAt");
 
                     b.ToTable("TradeReviews", (string)null);
-                });
-
-            modelBuilder.Entity("OpenFindBearings.Domain.Entities.UserAddress", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("City")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("Detail")
-                        .IsRequired()
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
-
-                    b.Property<string>("District")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("boolean");
-
-                    b.Property<bool>("IsDefault")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Phone")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("character varying(20)");
-
-                    b.Property<string>("Province")
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<string>("ReceiverName")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("character varying(50)");
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("UserId", "IsDefault")
-                        .HasDatabaseName("IX_UserAddresses_UserId_IsDefault");
-
-                    b.ToTable("UserAddresses", (string)null);
                 });
 
             modelBuilder.Entity("OpenFindBearings.Domain.Entities.UserBearingFavorite", b =>

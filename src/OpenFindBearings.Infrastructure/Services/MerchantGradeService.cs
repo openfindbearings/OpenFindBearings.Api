@@ -29,7 +29,6 @@ namespace OpenFindBearings.Infrastructure.Services
         private readonly ISystemConfigRepository _configs;
         private readonly IUnitOfWork _unitOfWork;
         // 升档礼入账走金库服务（吞失败纪律在金库侧）
-        private readonly IMerchantPointsService _merchantPoints;
         private readonly ILogger<MerchantGradeService> _logger;
 
         public MerchantGradeService(
@@ -39,7 +38,6 @@ namespace OpenFindBearings.Infrastructure.Services
             ISourcingResponseRepository responses,
             ISystemConfigRepository configs,
             IUnitOfWork unitOfWork,
-            IMerchantPointsService merchantPoints,
             ILogger<MerchantGradeService> logger)
         {
             _merchants = merchants;
@@ -48,7 +46,6 @@ namespace OpenFindBearings.Infrastructure.Services
             _responses = responses;
             _configs = configs;
             _unitOfWork = unitOfWork;
-            _merchantPoints = merchantPoints;
             _logger = logger;
         }
 
@@ -171,13 +168,6 @@ namespace OpenFindBearings.Infrastructure.Services
                 {
                     await _merchants.UpdateAsync(merchant, cancellationToken);
                     await _unitOfWork.SaveChangesAsync(cancellationToken);
-                    for (var rank = previousRank + 1; rank <= currentRank; rank++)
-                    {
-                        var bonus = await GetGradeUpBonusAsync(rank, cancellationToken);
-                        if (bonus > 0)
-                            await _merchantPoints.GrantGradeUpBonusAsync(merchantId, bonus,
-                                $"gradeup:{merchantId:N}:{rank}", $"商家牌级升档礼：Lv{rank}", cancellationToken);
-                    }
                 }
 
                 // 期内达下一档：立即升级并重发有效期（计数清零）
@@ -188,13 +178,6 @@ namespace OpenFindBearings.Infrastructure.Services
                     await _merchants.UpdateAsync(merchant, cancellationToken);
                     await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-                    for (var rank = 2; rank <= capabilityRank; rank++)
-                    {
-                        var bonus = await GetGradeUpBonusAsync(rank, cancellationToken);
-                        if (bonus > 0)
-                            await _merchantPoints.GrantGradeUpBonusAsync(merchantId, bonus,
-                                $"gradeup:{merchantId:N}:{rank}", $"商家牌级升档礼：Lv{rank}", cancellationToken);
-                    }
                     return;
                 }
 

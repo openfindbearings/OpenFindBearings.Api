@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup;
 using OpenFindBearings.Domain.Enums;
@@ -20,8 +20,6 @@ namespace OpenFindBearings.Application.Commands.Merchants.WithdrawApplication
         // v1.34.0（审计 U5）：HardDelete 前显式清证照行（MerchantId FK 级联不成立）
         private readonly IMerchantDocumentRepository _documentRepository;
         // v2.4.0 商家经济：硬删商户连带清金库两表与挂礼行（防无主僵尸数据）
-        private readonly IMerchantPointAccountRepository _treasuryAccountRepository;
-        private readonly IMerchantPointTransactionRepository _treasuryTxRepository;
         private readonly IProductRepository _ProductRepository;
         private readonly ILogger<WithdrawApplicationCommandHandler> _logger;
 
@@ -30,8 +28,6 @@ namespace OpenFindBearings.Application.Commands.Merchants.WithdrawApplication
             IMerchantMemberRepository merchantMemberRepository,
             ICorrectionRequestRepository correctionRepository,
             IMerchantDocumentRepository documentRepository,
-            IMerchantPointAccountRepository treasuryAccountRepository,
-            IMerchantPointTransactionRepository treasuryTxRepository,
             IProductRepository ProductRepository,
             ILogger<WithdrawApplicationCommandHandler> logger)
         {
@@ -41,8 +37,6 @@ namespace OpenFindBearings.Application.Commands.Merchants.WithdrawApplication
             //   走到 HardDelete 必 NRE），连同新增的证照仓储一并补齐
             _correctionRepository = correctionRepository;
             _documentRepository = documentRepository;
-            _treasuryAccountRepository = treasuryAccountRepository;
-            _treasuryTxRepository = treasuryTxRepository;
             _ProductRepository = ProductRepository;
             _logger = logger;
         }
@@ -75,7 +69,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.WithdrawApplication
                     // v2.6.0 改动说明：分支清理逻辑提取至 ApplicantApplicationCleanup 与"删除被拒申请"共用，此处仅换调用
                     await ApplicantApplicationCleanup.HardDeleteMerchantWithMembersAsync(
                         merchant, _merchantRepository, _merchantMemberRepository, _correctionRepository, _documentRepository,
-                        _treasuryAccountRepository, _treasuryTxRepository, _ProductRepository, cancellationToken);
+                        _ProductRepository, cancellationToken);
                     break;
                 case ApplicationMode.Claim:
                     await ApplicantApplicationCleanup.RemoveClaimAndRevertToInternetAsync(

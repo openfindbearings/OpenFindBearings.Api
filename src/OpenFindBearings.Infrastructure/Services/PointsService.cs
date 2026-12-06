@@ -33,7 +33,6 @@ namespace OpenFindBearings.Infrastructure.Services
         private readonly ApplicationDbContext _context;
         // 改动说明（v2.4.0 商家经济）：成员合格赚分后向所属商户金库微量上供（trickle），
         // 白名单与上限全部在金库服务内部裁决；发放成功后同上下文调用（同请求同库，无需新事务）
-        private readonly IMerchantPointsService _merchantPoints;
         // 改动说明（v2.5.0 商家经济）：成员被动加成——签到/登录/纠错按"最佳商家"等级加成，
         // 在日上限截顶之前套用（加成结果仍受 DailyLimit 约束，防叠出无顶收益）
         private readonly IMerchantGradeService _merchantGrades;
@@ -54,7 +53,6 @@ namespace OpenFindBearings.Infrastructure.Services
             IPointRewardClaimRepository claimRepository,
             IUnitOfWork unitOfWork,
             ApplicationDbContext context,
-            IMerchantPointsService merchantPoints,
             IMerchantGradeService grades,
             ISourcingResponseRepository sourcingResponses,
             IPointLevelRepository levelRepository)
@@ -66,7 +64,6 @@ namespace OpenFindBearings.Infrastructure.Services
             _claimRepository = claimRepository;
             _unitOfWork = unitOfWork;
             _context = context;
-            _merchantPoints = merchantPoints;
             _merchantGrades = grades;
             _sourcingResponses = sourcingResponses;
             _levelRepository = levelRepository;
@@ -439,10 +436,6 @@ namespace OpenFindBearings.Infrastructure.Services
                     await lockTx.DisposeAsync();
             }
 
-            // 改动说明（v2.4.0 商家经济）：入账成功后尝试向成员所属商户金库上供——
-            // 白名单（审核/交易类）在金库服务内部校验，登录/签到/注册等被动项自动跳过；
-            // 同上下文提交但金库自行吞失败，绝不反噬个人赚分
-            await _merchantPoints.TrickleForEarningAsync(userId, grantType, amount, bizId, cancellationToken);
 
             // 改动说明（v2.12.0 等级玩法）：入账成功后结算段位跨档——凡已达档且未领过的
             // 升档礼一次性补发（跳档合并到账）；吞失败不反噬本次赚分主流程

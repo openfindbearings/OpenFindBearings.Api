@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Behaviors;
 using OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup;
@@ -34,8 +34,6 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
         // v2.3.0 商城：注销级联清理兑换订单（历史凭据随账号清零，与积分流水同口径）
         private readonly IProductOrderRepository _ProductOrderRepository;
         // v2.4.0 商家经济：注销清理的 self 商户连带硬删金库两表与挂礼行
-        private readonly IMerchantPointAccountRepository _treasuryAccountRepository;
-        private readonly IMerchantPointTransactionRepository _treasuryTxRepository;
         private readonly IProductRepository _ProductRepository;
         private readonly IIdentityService _identityService;
         private readonly ILogger<DeactivateUserCommandHandler> _logger;
@@ -52,8 +50,6 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
             IPointAccountRepository pointAccountRepository,
             IPointTransactionRepository pointTransactionRepository,
             IProductOrderRepository ProductOrderRepository,
-            IMerchantPointAccountRepository treasuryAccountRepository,
-            IMerchantPointTransactionRepository treasuryTxRepository,
             IProductRepository ProductRepository,
             IIdentityService identityService,
             ILogger<DeactivateUserCommandHandler> logger)
@@ -68,8 +64,6 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
             _pointAccountRepository = pointAccountRepository;
             _pointTransactionRepository = pointTransactionRepository;
             _ProductOrderRepository = ProductOrderRepository;
-            _treasuryAccountRepository = treasuryAccountRepository;
-            _treasuryTxRepository = treasuryTxRepository;
             _ProductRepository = ProductRepository;
             _identityService = identityService;
             _logger = logger;
@@ -195,7 +189,7 @@ namespace OpenFindBearings.Application.Commands.Users.DeactivateUser
             {
                 await ApplicantApplicationCleanup.HardDeleteMerchantWithMembersAsync(
                     merchant, _merchantRepository, _memberRepository, _correctionRepository, _documentRepository,
-                    _treasuryAccountRepository, _treasuryTxRepository, _ProductRepository, cancellationToken);
+                    _ProductRepository, cancellationToken);
             }
             else
             {

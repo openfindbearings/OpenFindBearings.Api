@@ -381,7 +381,6 @@ namespace OpenFindBearings.Api.Endpoints
                 [FromServices] IMerchantRepository merchantRepository,
                 [FromServices] IMerchantBearingRepository bearingRepository,
                 [FromServices] ISourcingResponseRepository responseRepository,
-                [FromServices] IMerchantPointTransactionRepository treasuryTxRepository,
                 [FromServices] ISystemConfigRepository configs,
                 [FromQuery] Guid merchantId,
                 HttpContext httpContext,
@@ -416,11 +415,6 @@ namespace OpenFindBearings.Api.Endpoints
 
                 // 已领升档礼档：流水 bizId gradeup:{merchantId}:{rank} 存在（终身一次，复升不重发）
                 var claimedRanks = new List<int>();
-                foreach (var rank in new[] { 2, 3, 4 })
-                {
-                    if (await treasuryTxRepository.ExistsBizIdAsync($"gradeup:{merchantId:N}:{rank}", cancellationToken))
-                        claimedRanks.Add(rank);
-                }
 
                 var rank2 = OpenFindBearings.Application.Services.MerchantBuffs.Rank((int)merchant.Grade);
                 // 当前档保级所需的本期成交次数（铜牌无成交要求）
@@ -524,132 +518,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("GetMerchantGradeRules")
             .WithSummary("商家牌级规则")
             .WithDescription("公开规则页数据源：有效期天数、保级天数、在售门槛、银/金牌成交阈值与四档升档礼（不区分商户）");
-
-            /// <summary>
-            /// 商家集体任务板（v2.6.0 M3）：启用任务 + 本周期进度 + 完成态。
-            /// 缺省取最佳商家（与福利卡同口径，不要求切换当前商户上下文）；
-            /// 改动说明（v2.6.0 商家主页）：merchantId 显式指定时校验请求者为该商家在职成员（防窥探他店任务板），
-            /// 商家主页成员区按主页所属商家查询
-            /// </summary>
-            group.MapGet("/merchant-tasks", async (
-                [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMerchantGradeService grades,
-                [FromServices] IMerchantTaskService taskService,
-                [FromServices] IMerchantTaskRepository taskRepository,
-                [FromServices] IMerchantMemberRepository memberRepository,
-                [FromServices] OpenFindBearings.Domain.Repositories.IMerchantRepository merchantRepository,
-                HttpContext httpContext,
-                [FromQuery] Guid? merchantId = null) =>
-            {
-                if (!currentUser.UserId.HasValue)
-                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
-
-                Guid targetId;
-                string targetName;
-                if (merchantId.HasValue)
-                {
-                    var membership = await memberRepository.GetActiveByUserAndMerchantAsync(
-                        currentUser.UserId.Value, merchantId.Value, httpContext.RequestAborted);
-                    if (membership == null)
-                        return ApiResponseHelper.Forbidden("仅该商家在职成员可查看其任务板", httpContext);
-                    var merchant = await merchantRepository.GetByIdAsync(merchantId.Value, httpContext.RequestAborted);
-                    if (merchant == null)
-                        return ApiResponseHelper.NotFound("商家不存在", httpContext);
-                    targetId = merchant.Id;
-                    targetName = merchant.Name;
-                }
-                else
-                {
-                    var best = await grades.GetBestForUserAsync(currentUser.UserId.Value, httpContext.RequestAborted);
-                    if (best == null)
-                        return ApiResponseHelper.Ok(new { merchantId = (Guid?)null, merchantName = (string?)null, tasks = Array.Empty<object>(), completedTotal = 0 }, httpContext: httpContext);
-                    targetId = best.MerchantId;
-                    targetName = best.MerchantName;
-                }
-
-                var tasks = await taskService.GetTasksForMerchantAsync(targetId, httpContext.RequestAborted);
-                // 累计完成次数（raid 团本通关数，展示商家集体成就感）
-                var completedTotal = await taskRepository.CountCompletionsAsync(targetId, httpContext.RequestAborted);
-                return ApiResponseHelper.Ok(new
-                {
-                    merchantId = targetId,
-                    merchantName = targetName,
-                    tasks = tasks.Select(t => new
-                    {
-                        taskKey = t.TaskKey,
-                        name = t.Name,
-                        description = t.Description,
-                        target = t.Target,
-                        current = t.Current,
-                        period = t.Period,
-                        rewardType = t.RewardType,
-                        rewardAmount = t.RewardAmount,
-                        done = t.Done
-                    }),
-                    completedTotal
-                }, httpContext: httpContext);
-            })
-            .WithName("GetMerchantTasks")
-            .WithSummary("商家集体任务板")
-            .WithDescription("最佳商家的周期任务进度与完成态（散人为空清单）");
-
-            /// <summary>
-            /// 商家实力月榜（v2.6.0 M3）：本月金库入账 TOP 榜 + "我的商家"单独回显。
-            /// 只展示商家名/等级/入账额（B2B 供给侧数据，无个人信息隐私负担）；
-            /// 改动说明（v2.6.0 任务中心拆分）：merchantId 显式指定时"我的商家"=该店（商家管理页视角，
-            /// 校验在职成员），缺省走最佳商户口径（个人任务中心视角）
-            /// </summary>
-            group.MapGet("/merchant-ranking", async (
-                [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMerchantGradeService grades,
-                [FromServices] IMerchantTaskService taskService,
-                [FromServices] IMerchantMemberRepository memberRepository,
-                HttpContext httpContext,
-                [FromQuery] Guid? merchantId = null) =>
-            {
-                if (!currentUser.UserId.HasValue)
-                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
-
-                Guid? mineId;
-                if (merchantId.HasValue)
-                {
-                    var membership = await memberRepository.GetActiveByUserAndMerchantAsync(
-                        currentUser.UserId.Value, merchantId.Value, httpContext.RequestAborted);
-                    if (membership == null)
-                        return ApiResponseHelper.Forbidden("仅该商家在职成员可查看其榜单视角", httpContext);
-                    mineId = merchantId.Value;
-                }
-                else
-                {
-                    var best = await grades.GetBestForUserAsync(currentUser.UserId.Value, httpContext.RequestAborted);
-                    mineId = best?.MerchantId;
-                }
-                var result = await taskService.GetMonthlyRankingAsync(mineId, httpContext.RequestAborted);
-                return ApiResponseHelper.Ok(new
-                {
-                    periodKey = result.PeriodKey,
-                    top = result.Top.Select(r => new
-                    {
-                        rank = r.Rank,
-                        merchantId = r.MerchantId,
-                        merchantName = r.MerchantName,
-                        gradeDisplay = r.GradeDisplay,
-                        total = r.Total
-                    }),
-                    mine = result.Mine == null ? null : new
-                    {
-                        rank = result.Mine.Rank,
-                        merchantId = result.Mine.MerchantId,
-                        merchantName = result.Mine.MerchantName,
-                        gradeDisplay = result.Mine.GradeDisplay,
-                        total = result.Mine.Total
-                    }
-                }, httpContext: httpContext);
-            })
-            .WithName("GetMerchantRanking")
-            .WithSummary("商家实力月榜")
-            .WithDescription("本月金库入账 TOP 榜 + 我的商家回显（rank=0 为未上榜）");
-
             // ============ Admin 端（规则配置） ============
             var adminGroup = app.MapGroup("/api/admin/points").RequireAuthorization();
 
@@ -767,98 +635,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("调整阈值/段位名/升档礼/启停，实时生效")
             .RequirePermission("points.manage");
 
-            // ============ Admin 端（v2.6.0 商家集体任务定义） ============
-
-            /// <summary>
-            /// 集体任务定义列表（Admin 管理页数据源，含停用项）
-            /// </summary>
-            adminGroup.MapGet("/merchant-tasks", async (
-                [FromServices] IMerchantTaskRepository taskRepository,
-                HttpContext httpContext,
-                CancellationToken cancellationToken) =>
-            {
-                var defs = await taskRepository.GetAllAsync(cancellationToken);
-                return ApiResponseHelper.Ok(defs.Select(d => new
-                {
-                    id = d.Id,
-                    taskKey = d.TaskKey,
-                    name = d.Name,
-                    description = d.Description,
-                    metricKey = d.MetricKey,
-                    targetValue = d.TargetValue,
-                    period = d.Period,
-                    rewardType = d.RewardType,
-                    rewardAmount = d.RewardAmount,
-                    enabled = d.Enabled,
-                    sortOrder = d.SortOrder
-                }).ToList(), httpContext: httpContext);
-            })
-            .WithName("GetMerchantTaskDefinitions")
-            .WithSummary("商家集体任务列表")
-            .WithDescription("全部任务定义（指标/目标/周期/奖励/开关）")
-            .RequirePermission("points.manage");
-
-            /// <summary>
-            /// 新建集体任务定义（TaskKey 全局唯一——台账与奖励 bizId 锚定它，创建后不可改）
-            /// </summary>
-            adminGroup.MapPost("/merchant-tasks", async (
-                [FromBody] CreateMerchantTaskRequest request,
-                [FromServices] IMerchantTaskRepository taskRepository,
-                [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork unitOfWork,
-                HttpContext httpContext,
-                CancellationToken cancellationToken) =>
-            {
-                var error = ValidateMerchantTaskRequest(request.TaskKey, request.Name, request.Description,
-                    request.MetricKey, request.TargetValue, request.Period, request.RewardType, request.RewardAmount);
-                if (error != null)
-                    return ApiResponseHelper.BadRequest(error, httpContext: httpContext);
-                var defs = await taskRepository.GetAllAsync(cancellationToken);
-                if (defs.Any(d => string.Equals(d.TaskKey, request.TaskKey.Trim(), StringComparison.Ordinal)))
-                    return ApiResponseHelper.BadRequest("任务键已存在", httpContext: httpContext);
-
-                var definition = MerchantTaskDefinition.Create(request.TaskKey.Trim(), request.Name.Trim(),
-                    request.Description?.Trim() ?? "", request.MetricKey, request.TargetValue,
-                    request.Period, request.RewardType, request.RewardAmount, request.SortOrder);
-                await taskRepository.AddDefinitionAsync(definition, cancellationToken);
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-                return ApiResponseHelper.Ok(new { id = definition.Id }, "任务已创建", httpContext: httpContext);
-            })
-            .WithName("CreateMerchantTaskDefinition")
-            .WithSummary("新建商家集体任务")
-            .WithDescription("创建周期任务定义（TaskKey 不可变）")
-            .RequirePermission("points.manage");
-
-            /// <summary>
-            /// 编辑集体任务定义（TaskKey 不可变，数值与开关改完实时生效）
-            /// </summary>
-            adminGroup.MapPut("/merchant-tasks/{id:guid}", async (
-                Guid id,
-                [FromBody] UpdateMerchantTaskRequest request,
-                [FromServices] IMerchantTaskRepository taskRepository,
-                [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork unitOfWork,
-                HttpContext httpContext,
-                CancellationToken cancellationToken) =>
-            {
-                var definition = await taskRepository.GetByIdAsync(id, cancellationToken);
-                if (definition == null)
-                    return ApiResponseHelper.NotFound("任务不存在", httpContext);
-                var error = ValidateMerchantTaskRequest(definition.TaskKey, request.Name, request.Description,
-                    request.MetricKey, request.TargetValue, request.Period, request.RewardType, request.RewardAmount);
-                if (error != null)
-                    return ApiResponseHelper.BadRequest(error, httpContext: httpContext);
-
-                definition.Update(request.Name.Trim(), request.Description?.Trim() ?? "", request.MetricKey,
-                    request.TargetValue, request.Period, request.RewardType, request.RewardAmount,
-                    request.Enabled, request.SortOrder);
-                await taskRepository.UpdateDefinitionAsync(definition, cancellationToken);
-                await unitOfWork.SaveChangesAsync(cancellationToken);
-                return ApiResponseHelper.Ok("任务已更新", httpContext);
-            })
-            .WithName("UpdateMerchantTaskDefinition")
-            .WithSummary("更新商家集体任务")
-            .WithDescription("调整目标/周期/奖励/启停，实时生效")
-            .RequirePermission("points.manage");
-
             // ============ 公开端（无需认证） ============
 
             /// <summary>
@@ -893,35 +669,11 @@ namespace OpenFindBearings.Api.Endpoints
         /// <summary>
         /// 任务定义请求公共校验（键/名必填、指标与周期与奖励枚举合法、数值为正）；通过返回 null
         /// </summary>
-        private static string? ValidateMerchantTaskRequest(string? taskKey, string? name, string? description,
-            string? metricKey, int targetValue, int period, int rewardType, int rewardAmount)
-        {
-            if (string.IsNullOrWhiteSpace(taskKey) || taskKey.Trim().Length > 64)
-                return "任务键必填且不超过 64 字符";
-            if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 64)
-                return "任务名必填且不超过 64 字符";
-            if (description != null && description.Length > 256)
-                return "描述不超过 256 字符";
-            if (metricKey is not (MerchantTaskDefinition.MetricCorrections or MerchantTaskDefinition.MetricTreasury
-                or MerchantTaskDefinition.MetricProducts))
-                return "指标仅支持 corrections/treasury/products";
-            if (period is not (MerchantTaskDefinition.PeriodWeekly or MerchantTaskDefinition.PeriodMonthly))
-                return "周期仅支持 1 周 / 2 月";
-            if (rewardType is not (MerchantTaskDefinition.RewardMembers or MerchantTaskDefinition.RewardTreasury))
-                return "奖励对象仅支持 1 成员 / 2 金库";
-            if (targetValue <= 0 || rewardAmount <= 0)
-                return "目标值与奖励分值须为正";
-            return null;
-        }
     }
 
     /// <summary>集体任务新建请求（TaskKey 创建后不可变）</summary>
-    public record CreateMerchantTaskRequest(string TaskKey, string Name, string? Description,
-        string MetricKey, int TargetValue, int Period, int RewardType, int RewardAmount, int SortOrder);
 
     /// <summary>集体任务编辑请求（TaskKey 不在字段内——锚定台账不可改）</summary>
-    public record UpdateMerchantTaskRequest(string Name, string? Description,
-        string MetricKey, int TargetValue, int Period, int RewardType, int RewardAmount, bool Enabled, int SortOrder);
 
     /// <summary>
     /// 积分规则更新请求（字段可空=不修改）

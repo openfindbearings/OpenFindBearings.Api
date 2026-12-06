@@ -20,7 +20,6 @@ namespace OpenFindBearings.Application.Queries.Points.GetPointRules
         private readonly ISystemConfigRepository _configRepository;
         private readonly IPointGrantRuleRepository _ruleRepository;
         private readonly IPointLevelRepository _levelRepository;
-        private readonly IMerchantTaskRepository _taskRepository;
         private readonly ILogger<GetPointRulesQueryHandler> _logger;
 
         /// <summary>构造处理器，注入规则/段位/任务/配置四类仓储</summary>
@@ -28,13 +27,11 @@ namespace OpenFindBearings.Application.Queries.Points.GetPointRules
             ISystemConfigRepository configRepository,
             IPointGrantRuleRepository ruleRepository,
             IPointLevelRepository levelRepository,
-            IMerchantTaskRepository taskRepository,
             ILogger<GetPointRulesQueryHandler> logger)
         {
             _configRepository = configRepository;
             _ruleRepository = ruleRepository;
             _levelRepository = levelRepository;
-            _taskRepository = taskRepository;
             _logger = logger;
         }
 
@@ -122,40 +119,6 @@ namespace OpenFindBearings.Application.Queries.Points.GetPointRules
             dto.BuffCheckinMax = MerchantBuffs.CheckinBonusMax;
             dto.BuffLogin = MerchantBuffs.LoginBonusMax;
             dto.BuffCorrectionMax = MerchantBuffs.CorrectionMultiplierMax;
-
-            // ============ 商家金（SystemConfig 驱动） ============
-
-            dto.TricklePercent = ReadCfg("Business.TricklePercent", dto.TricklePercent);
-            dto.TrickleDailyCap = ReadCfg("Business.TrickleDailyCapPerMerchant", dto.TrickleDailyCap);
-            dto.TrickleMonthlyCap = ReadCfg("Business.TrickleMonthlyCapPerMerchant", dto.TrickleMonthlyCap);
-            dto.GiftSettleMonthlyCap = ReadCfg("Business.GiftSettleMonthlyCap", dto.GiftSettleMonthlyCap);
-
-            // 商家升档礼与保级天数走 MerchantGradeSettings 集中键/默认（与 MerchantGradeService 同源）
-            dto.MerchantGradeBonusLv2 = ReadCfg(MerchantGradeSettings.BonusLv2Key, MerchantGradeSettings.BonusLv2Default);
-            dto.MerchantGradeBonusLv3 = ReadCfg(MerchantGradeSettings.BonusLv3Key, MerchantGradeSettings.BonusLv3Default);
-            dto.MerchantGradeBonusLv4 = ReadCfg(MerchantGradeSettings.BonusLv4Key, MerchantGradeSettings.BonusLv4Default);
-            dto.MerchantGradeGraceDays = ReadCfg(MerchantGradeSettings.GraceDaysKey, MerchantGradeSettings.GraceDaysDefault);
-
-            dto.MerchantGoldPayRate = ReadCfg("Business.MerchantGoldPayRate", dto.MerchantGoldPayRate);
-
-            // 集体任务奖励：启用定义中取"周奖励金库"与"成员奖区间"
-            var taskDefs = await _taskRepository.GetAllAsync(cancellationToken);
-            var enabledTasks = taskDefs.Where(d => d.Enabled).ToList();
-
-            var treasuryWeekly = enabledTasks.FirstOrDefault(d =>
-                d.RewardType == MerchantTaskDefinition.RewardTreasury && d.Period == MerchantTaskDefinition.PeriodWeekly);
-            if (treasuryWeekly != null)
-                dto.MerchantTaskWeeklyTreasury = treasuryWeekly.RewardAmount;
-
-            var memberRewards = enabledTasks
-                .Where(d => d.RewardType == MerchantTaskDefinition.RewardMembers)
-                .Select(d => d.RewardAmount)
-                .ToList();
-            if (memberRewards.Count > 0)
-            {
-                dto.MerchantTaskMemberMin = memberRewards.Min();
-                dto.MerchantTaskMemberMax = memberRewards.Max();
-            }
 
             return dto;
         }
