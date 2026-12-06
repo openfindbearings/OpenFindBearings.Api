@@ -59,6 +59,35 @@ namespace OpenFindBearings.Api.Endpoints
             .WithSummary("统一货架");
 
             /// <summary>
+            /// 权益目录（v3.1.0）：可售服务权益与实物礼品，匿名可读，供商城权益 tab 与游客浏览。
+            /// </summary>
+            group.MapGet("/benefits", async (
+                [FromServices] IProductRepository products,
+                HttpContext httpContext) =>
+            {
+                var list = await products.GetSellableAsync(httpContext.RequestAborted);
+                return ApiResponseHelper.Ok(list.Select(p => new
+                {
+                    id = p.Id,
+                    key = p.Key,
+                    name = p.Name,
+                    description = p.Description,
+                    icon = p.Icon,
+                    // category 与旧商城目录对齐：1=服务权益 / 3=实物礼品
+                    category = p.Kind == ProductKind.Service ? 1 : 3,
+                    price = p.PointsPrice,
+                    durationHours = p.DurationHours,
+                    targetKind = p.TargetKind,
+                    stock = p.Stock,
+                    soldCount = p.SoldCount,
+                    soldOut = !p.HasStock()
+                }).ToList(), httpContext: httpContext);
+            })
+            .AllowAnonymous()
+            .WithName("GetMallBenefits")
+            .WithSummary("权益目录");
+
+            /// <summary>
             /// 权益详情（v3.0.0）：服务类商品详情，匿名可读，供商城权益详情页使用。
             /// </summary>
             group.MapGet("/benefits/{id:guid}", async (
