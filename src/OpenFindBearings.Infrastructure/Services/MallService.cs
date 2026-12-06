@@ -11,16 +11,16 @@ using OpenFindBearings.Domain.Services;
 namespace OpenFindBearings.Infrastructure.Services
 {
     /// <summary>
-    /// 商城服务实现（v2.3.0 虚拟权益 + v2.4.0 商家挂礼托管）。
+    /// 商城服务实现：服务类权益（置顶卡）目录、兑换与我的订单。
     /// 兑换顺序刻意固定为"全量校验 → 扣分 → 履约"：扣分内部即提交事务，
     /// 因此所有可预见失败（商品下架/库存/越权/非在售/防刷闸）都必须在扣分前拦掉；
     /// 履约阶段异常则原路退分并把订单标 Failed，绝不让用户白花积分。
-    /// 实物礼品走托管模型：确认收货才结算进发布商户金库（受月顶），争议可退分
+    /// 兑换即时生效：扣分、建单与服务权益生效同链路提交，履约异常原路退分
     /// </summary>
     public class MallService : IMallService
     {
-        /// <summary>实物礼品自动确认收货天数（发货后起算，Admin 无配置入口，产品定死）</summary>
-        public const int AutoConfirmDays = 7;
+
+
 
         private readonly IProductRepository _items;
         private readonly IProductOrderRepository _orders;
@@ -240,31 +240,6 @@ namespace OpenFindBearings.Infrastructure.Services
             var items = orders.Select(o => new MallOrderItem(
                 o.Id, o.ProductKey, o.ProductName, o.PointsSpent, (int)o.Status, o.Remark, o.CreatedAt, o.FulfilledAt)).ToList();
             return (items, total);
-        }
-
-        /// <summary>手机号脱敏展示（138****0000），商家侧看全量走订单详情接口按需</summary>
-        private static string? MaskPhone(string? phone) =>
-            phone is { Length: >= 7 } ? phone[..3] + "****" + phone[^4..] : phone;
-
-        /// <summary>通知商户全体在职管理员（站内信）；单商户管理员数量有限，逐个 await 安全</summary>
-        private async Task NotifyMerchantAdminsAsync(Guid merchantId, string title, string body, Guid bizId,
-            CancellationToken cancellationToken)
-        {
-            var admins = await _members.GetActiveByMerchantAsync(merchantId, cancellationToken);
-            foreach (var admin in admins.Where(m => m.IsAdmin))
-            {
-                await _notifications.AddInAppAsync(admin.UserId, Notification.TypeGiftOrder, title, body, Notification.BizMallOrder, bizId, cancellationToken);
-            }
-        }
-
-        /// <summary>业务月首（UTC）：委托 BusinessClock.BusinessMonthStartUtc（v2.13.2 收敛）</summary>
-        private static DateTime BusinessMonthStartUtc() => BusinessClock.BusinessMonthStartUtc;
-
-        /// <summary>读 Business.* 整型配置（缺失/非法回退默认）</summary>
-        private async Task<int> GetConfigAsync(string key, int fallback, CancellationToken ct)
-        {
-            var parsed = await _configs.GetValueAsync<int?>(key, null);
-            return parsed.HasValue && parsed.Value >= 0 ? parsed.Value : fallback;
         }
     }
 }

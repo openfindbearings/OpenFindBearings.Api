@@ -16,8 +16,8 @@ namespace OpenFindBearings.Infrastructure.Services
     ///   2. 期内成交达下一档阈值且在售达标即升档，重发 180 天、计数清零；
     ///   3. 到期结算：本期成交达当前档要求则续 180 天（起点取原到期日），否则降到本期成交能支撑的最高档；
     ///   4. 在售连续不足超过保级期（Business.MerchantGradeGraceDays）直接降普通，不等期末；
-    ///   5. 升档礼每档终身一次（复升不重发），降档不追回已发商家金。
-    /// 金库累计不参与定级（金库是平台激励货币账户，非供货能力）。
+    ///   5. 升档礼每档终身一次（复升不重发），降档不追回已发放部分。
+    /// 经营账户累计不参与定级（非供货能力指标）。
     /// </summary>
     public class MerchantGradeService : IMerchantGradeService
     {

@@ -31,8 +31,8 @@ namespace OpenFindBearings.Infrastructure.Services
         // 改动说明（v2.3.1 登录修复）：SaveChanges 失败后需清理本次挂入的实体——
         // 吞异常但不清 tracker 会让脏行随请求 DbContext 外溢到业务写库（并行发放撞 23505 后登录 500 的根因）
         private readonly ApplicationDbContext _context;
-        // 改动说明（v2.4.0 商家经济）：成员合格赚分后向所属商户金库微量上供（trickle），
-        // 白名单与上限全部在金库服务内部裁决；发放成功后同上下文调用（同请求同库，无需新事务）
+        // 改动说明（v2.4.0）：成员合格赚分后向所属商户的经营账户微量上供，
+        // 白名单与上限全部由经营账户服务内部裁决；发放成功后同上下文调用（同请求同库，无需新事务）
         // 改动说明（v2.5.0 商家经济）：成员被动加成——签到/登录/纠错按"最佳商家"等级加成，
         // 在日上限截顶之前套用（加成结果仍受 DailyLimit 约束，防叠出无顶收益）
         private readonly IMerchantGradeService _merchantGrades;
@@ -43,7 +43,7 @@ namespace OpenFindBearings.Infrastructure.Services
         private readonly IPointLevelRepository _levelRepository;
 
         /// <summary>
-        /// 构造：账户/流水/规则/台账/档位仓储 + 工作单元（独立提交用）+ 上下文（失败清理用）+ 金库服务（trickle 挂钩）+ 等级服务（buff）+ 应答仓储（三件套判定）
+        /// 构造：账户/流水/规则/台账/档位仓储 + 工作单元（独立提交用）+ 上下文（失败清理用）+ 等级服务（buff）+ 应答仓储（三件套判定）
         /// </summary>
         public PointsService(
             ILogger<PointsService> logger,
@@ -207,7 +207,7 @@ namespace OpenFindBearings.Infrastructure.Services
             // 改动说明（v2.3.0 商城）：退款刻意不查规则表——退款额来自订单快照，
             // 规则被停用/改值都不该影响用户拿回自己的分
             // 改动说明（v2.19.0 审计修复）：退款改走独立入账，只回冲余额与累计消耗，
-            // 不计入 TotalEarned、不触发商家金上供与段位升档礼，避免反复退款刷等级奖励
+            // 不计入 TotalEarned、不触发段位升档礼，避免反复退款刷等级奖励
             try
             {
                 if (amount <= 0)
