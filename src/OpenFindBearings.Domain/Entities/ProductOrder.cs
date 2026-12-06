@@ -70,9 +70,9 @@ namespace OpenFindBearings.Domain.Entities
         /// <summary>EF 无参构造</summary>
         protected ProductOrder() { }
 
-        /// <summary>生成订单号（v3.2.0）：EX + UTC 时间戳 + 4 位随机，唯一索引兜底</summary>
+        /// <summary>生成订单号（v3.2.0）：EX + UTC 时间戳 + 6 位 Guid 片段，唯一索引兜底</summary>
         private static string NewOrderNo()
-            => $"EX{DateTime.UtcNow:yyyyMMddHHmmss}{Random.Shared.Next(1000, 10000)}";
+            => $"EX{DateTime.UtcNow:yyyyMMddHHmmss}{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}";
 
         /// <summary>
         /// 创建订单（扣分成功后同事务写入；bizId 幂等由积分流水侧保证）。
