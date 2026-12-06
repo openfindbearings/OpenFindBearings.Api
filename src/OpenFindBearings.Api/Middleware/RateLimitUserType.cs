@@ -18,11 +18,6 @@ namespace OpenFindBearings.Api.Middleware
         public const string User = "user";
 
         /// <summary>
-        /// 付费用户，对应 RateLimit.Premium.RequestsPerMinute
-        /// 说明：当前 User 聚合根虽保留 UserLevel 与 SubscriptionExpiry 字段，但尚无付费角色，
-        ///       该档位暂不可达，属预留；待会员体系接入后由用户上下文中间件按等级推导
-        /// </summary>
-        public const string Vip = "vip";
 
         /// <summary>
         /// 商户员工，对应限流字典中的 merchant 档位

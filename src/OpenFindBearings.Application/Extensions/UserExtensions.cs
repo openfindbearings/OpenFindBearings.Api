@@ -14,7 +14,6 @@ namespace OpenFindBearings.Application.Extensions
                 AuthUserId = user.AuthUserId,
                 Nickname = user.Nickname,
                 Avatar = user.Avatar,
-                UserType = user.Level.ToString(),
                 Occupation = user.Occupation,
                 CompanyName = user.CompanyName,
                 Industry = user.Industry,

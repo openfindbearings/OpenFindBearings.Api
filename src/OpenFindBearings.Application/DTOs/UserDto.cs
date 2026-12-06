@@ -29,14 +29,14 @@ namespace OpenFindBearings.Application.DTOs
         public string? Avatar { get; set; }
 
         /// <summary>
-        /// 用户类型
-        /// </summary>
-        public string UserType { get; set; } = string.Empty;
-
-        /// <summary>
         /// 用户职业（采购员/销售员/工程师/其他）
         /// </summary>
         public UserOccupation? Occupation { get; init; }
+
+        /// <summary>
+        /// 用户身份类型（Guest / Admin / MerchantStaff / Individual），由个人中心按当前上下文推导
+        /// </summary>
+        public string UserType { get; set; } = string.Empty;
 
         /// <summary>
         /// 公司名称

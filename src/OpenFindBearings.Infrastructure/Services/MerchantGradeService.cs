@@ -216,18 +216,6 @@ namespace OpenFindBearings.Infrastructure.Services
             }
         }
 
-        /// <summary>
-        /// 商家等级升档礼金额（v2.12.0 等级玩法）：按等级序数读 Business.MerchantGradeBonusLv2/3/4
-        /// 配置（Admin 可调），缺失/非法回退默认 50/150/300；Lv1 无档礼返回 0
-        /// </summary>
-        private async Task<int> GetGradeUpBonusAsync(int rank, CancellationToken ct) => rank switch
-        {
-            2 => await GetConfigAsync(MerchantGradeSettings.BonusLv2Key, MerchantGradeSettings.BonusLv2Default, ct),
-            3 => await GetConfigAsync(MerchantGradeSettings.BonusLv3Key, MerchantGradeSettings.BonusLv3Default, ct),
-            4 => await GetConfigAsync(MerchantGradeSettings.BonusLv4Key, MerchantGradeSettings.BonusLv4Default, ct),
-            _ => 0
-        };
-
         /// <inheritdoc/>
         public async Task<MemberMerchantInfo?> GetBestForUserAsync(Guid userId, CancellationToken cancellationToken = default)
         {

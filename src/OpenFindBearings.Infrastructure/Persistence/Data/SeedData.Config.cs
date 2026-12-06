@@ -54,23 +54,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
             // 业务日界
             ("Business.TimeZoneOffsetHours", "8", "System", "业务时区偏移小时数：日任务/签到/额度的切日边界（默认 8=北京时间），修改后需重启 API 生效", "int", false),
 
-            // 商户金库与挂礼
-            ("Business.TricklePercent", "10", "Points", "成员合格赚分上供商户金库的比例（百分比，0=关闭）", "int", true),
-            ("Business.TrickleDailyCapPerMerchant", "50", "Points", "单商户金库每日 trickle 入账上限", "int", true),
-            ("Business.TrickleMonthlyCapPerMerchant", "1000", "Points", "单商户金库每月 trickle 入账上限", "int", true),
-            ("Business.GiftSettleMonthlyCap", "2000", "Points", "单商户金库每月挂礼结算上限", "int", true),
-            ("Business.GiftReceiverMonthlyLimit", "3", "Points", "同一收货电话/地址每月礼品兑换单数上限（防刷闸）", "int", true),
-            ("Business.GiftPriceCeiling", "3000", "Points", "商家礼品平台定档单价封顶（防定向积分转移）", "int", true),
 
             // 商户卡级与升档礼
-            ("Business.MerchantPremiumOnSaleMin", "5", "Merchant", "商家 Lv3 口碑商家：认证+在售达此数", "int", true),
-            ("Business.MerchantGoldOnSaleMin", "10", "Merchant", "商家 Lv4 金牌：认证+在售达此数", "int", true),
-            ("Business.MerchantGoldTreasuryMin", "500", "Merchant", "商家 Lv4 金牌：金库累计入账达此数", "int", true),
-            ("Business.MerchantGoldPayRate", "2", "Merchant", "商品置顶个人代付汇率：1 商家金折算 N 个人积分（仅商家管理员个人通道生效）", "int", true),
             ("Business.MerchantGradeGraceDays", "15", "Merchant", "商家等级降档保级缓冲天数（重算不达标后维持原档的宽限期，0=立即降档）", "int", true),
-            ("Business.MerchantGradeBonusLv2", "50", "Merchant", "商家升到 Lv2 认证的一次性升档礼（每商户每档终身一次）", "int", true),
-            ("Business.MerchantGradeBonusLv3", "150", "Merchant", "商家升到 Lv3 口碑商家的一次性升档礼（每商户每档终身一次）", "int", true),
-            ("Business.MerchantGradeBonusLv4", "300", "Merchant", "商家升到 Lv4 金牌的一次性升档礼（每商户每档终身一次）", "int", true),
             ("Business.MerchantSilverDealMin", "1", "Merchant", "银卡：近窗口期成功撮合次数下限", "int", true),
             ("Business.MerchantGoldDealMin", "3", "Merchant", "金卡：近窗口期成功撮合次数下限", "int", true),
             ("Business.MerchantGradeWindowDays", "180", "Merchant", "卡级成功撮合统计滚动窗口天数", "int", true),

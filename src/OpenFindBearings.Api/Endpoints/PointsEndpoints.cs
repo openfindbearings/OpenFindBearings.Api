@@ -337,23 +337,7 @@ namespace OpenFindBearings.Api.Endpoints
                     _ => "已达最高等级"
                 };
 
-                // 改动说明（v2.12.0 等级玩法）：透出下一档升档礼金额（终身一次，商家金），
-                // 与等级重算服务同源配置；已达最高档为 null
-                async Task<int> BonusAsync(string key, int fallback)
-                {
-                    var v = await configs.GetValueAsync<int?>(key, null);
-                    return v.HasValue && v.Value >= 0 ? v.Value : fallback;
-                }
 
-                // 改动说明（v2.13.2 配置收口）：键/默认值走 MerchantGradeSettings，与等级重算服务同源
-                int? gradeUpBonus = rank switch
-                {
-                    < 1 => null,
-                    1 => await BonusAsync(MerchantGradeSettings.BonusLv2Key, MerchantGradeSettings.BonusLv2Default),
-                    2 => await BonusAsync(MerchantGradeSettings.BonusLv3Key, MerchantGradeSettings.BonusLv3Default),
-                    3 => await BonusAsync(MerchantGradeSettings.BonusLv4Key, MerchantGradeSettings.BonusLv4Default),
-                    _ => null
-                };
                 return ApiResponseHelper.Ok(new
                 {
                     merchantId = viewId,
@@ -362,7 +346,6 @@ namespace OpenFindBearings.Api.Endpoints
                     rank,
                     labels = OpenFindBearings.Application.Services.MerchantBuffs.BuffLabels(grade),
                     nextHint,
-                    gradeUpBonus,
                     graceUntil
                 }, httpContext: httpContext);
             })
@@ -409,12 +392,7 @@ namespace OpenFindBearings.Api.Endpoints
                 var onSaleMin = await ReadIntConfigAsync(configs, MerchantGradeSettings.GradeOnSaleMinKey, MerchantGradeSettings.GradeOnSaleMinDefault);
                 var silverDealMin = await ReadIntConfigAsync(configs, MerchantGradeSettings.SilverDealMinKey, MerchantGradeSettings.SilverDealMinDefault);
                 var goldDealMin = await ReadIntConfigAsync(configs, MerchantGradeSettings.GoldDealMinKey, MerchantGradeSettings.GoldDealMinDefault);
-                var bonusLv2 = await ReadIntConfigAsync(configs, MerchantGradeSettings.BonusLv2Key, MerchantGradeSettings.BonusLv2Default);
-                var bonusLv3 = await ReadIntConfigAsync(configs, MerchantGradeSettings.BonusLv3Key, MerchantGradeSettings.BonusLv3Default);
-                var bonusLv4 = await ReadIntConfigAsync(configs, MerchantGradeSettings.BonusLv4Key, MerchantGradeSettings.BonusLv4Default);
 
-                // 已领升档礼档：流水 bizId gradeup:{merchantId}:{rank} 存在（终身一次，复升不重发）
-                var claimedRanks = new List<int>();
 
                 var rank2 = OpenFindBearings.Application.Services.MerchantBuffs.Rank((int)merchant.Grade);
                 // 当前档保级所需的本期成交次数（铜牌无成交要求）
@@ -464,10 +442,6 @@ namespace OpenFindBearings.Api.Endpoints
                     onSaleMin,
                     silverDealMin,
                     goldDealMin,
-                    bonusLv2,
-                    bonusLv3,
-                    bonusLv4,
-                    claimedRanks,
                     nextTier,
                     downgradeTo,
                     graceUntil = merchant.GradeGraceUntil,
@@ -492,16 +466,13 @@ namespace OpenFindBearings.Api.Endpoints
                 var goldDealMin = await ReadIntConfigAsync(configs, MerchantGradeSettings.GoldDealMinKey, MerchantGradeSettings.GoldDealMinDefault);
                 var periodDays = await ReadIntConfigAsync(configs, MerchantGradeSettings.WindowDaysKey, MerchantGradeSettings.WindowDaysDefault);
                 var graceDays = await ReadIntConfigAsync(configs, MerchantGradeSettings.GraceDaysKey, MerchantGradeSettings.GraceDaysDefault);
-                var bonusLv2 = await ReadIntConfigAsync(configs, MerchantGradeSettings.BonusLv2Key, MerchantGradeSettings.BonusLv2Default);
-                var bonusLv3 = await ReadIntConfigAsync(configs, MerchantGradeSettings.BonusLv3Key, MerchantGradeSettings.BonusLv3Default);
-                var bonusLv4 = await ReadIntConfigAsync(configs, MerchantGradeSettings.BonusLv4Key, MerchantGradeSettings.BonusLv4Default);
 
                 var tiers = new[]
                 {
-                    new { rank = (int)MerchantGrade.Ordinary, name = "普通", requiredOnSale = 0, requiredDeals = 0, upBonus = 0, note = "未认证，或已认证但在售不足；无牌级权益" },
-                    new { rank = (int)MerchantGrade.Bronze, name = "铜牌", requiredOnSale = onSaleMin, requiredDeals = 0, upBonus = bonusLv2, note = "完成平台认证且在售达标" },
-                    new { rank = (int)MerchantGrade.Silver, name = "银牌", requiredOnSale = onSaleMin, requiredDeals = silverDealMin, upBonus = bonusLv3, note = "在铜牌基础上，本有效期有成功撮合" },
-                    new { rank = (int)MerchantGrade.Gold, name = "金牌", requiredOnSale = onSaleMin, requiredDeals = goldDealMin, upBonus = bonusLv4, note = "在铜牌基础上，本有效期成功撮合达更高次数" }
+                    new { rank = (int)MerchantGrade.Ordinary, name = "普通", requiredOnSale = 0, requiredDeals = 0, note = "未认证，或已认证但在售不足；无牌级权益" },
+                    new { rank = (int)MerchantGrade.Bronze, name = "铜牌", requiredOnSale = onSaleMin, requiredDeals = 0, note = "完成平台认证且在售达标" },
+                    new { rank = (int)MerchantGrade.Silver, name = "银牌", requiredOnSale = onSaleMin, requiredDeals = silverDealMin, note = "在铜牌基础上，本有效期有成功撮合" },
+                    new { rank = (int)MerchantGrade.Gold, name = "金牌", requiredOnSale = onSaleMin, requiredDeals = goldDealMin, note = "在铜牌基础上，本有效期成功撮合达更高次数" }
                 };
 
                 return ApiResponseHelper.Ok(new

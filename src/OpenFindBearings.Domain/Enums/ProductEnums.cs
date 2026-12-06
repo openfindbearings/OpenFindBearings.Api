@@ -11,36 +11,6 @@ namespace OpenFindBearings.Domain.Enums
     }
 
     /// <summary>
-    /// 商品发行方：平台发行的服务权益。
-    /// </summary>
-    public enum ProductIssuerType
-    {
-        /// <summary>平台发行</summary>
-        Platform = 1,
-
-        /// <summary>商家发行</summary>
-        Merchant = 2
-    }
-
-    /// <summary>
-    /// 商品审核状态（平台服务商品免审）。
-    /// </summary>
-    public enum ProductAuditState
-    {
-        /// <summary>平台内置商品，无需审核</summary>
-        NotApplicable = 0,
-
-        /// <summary>待审核</summary>
-        Pending = 1,
-
-        /// <summary>已通过</summary>
-        Approved = 2,
-
-        /// <summary>已驳回</summary>
-        Rejected = 3
-    }
-
-    /// <summary>
     /// 服务权益订单状态：正常路径在同一事务内 Pending 转 Fulfilled。
     /// </summary>
     public enum ProductOrderStatus

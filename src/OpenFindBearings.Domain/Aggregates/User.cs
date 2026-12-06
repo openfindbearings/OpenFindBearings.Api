@@ -1,4 +1,4 @@
-﻿using OpenFindBearings.Domain.Abstractions;
+using OpenFindBearings.Domain.Abstractions;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Events;
@@ -49,19 +49,6 @@ namespace OpenFindBearings.Domain.Aggregates
         /// </summary>
         public string? GuestSessionId { get; private set; }
 
-        // ============ 会员信息 ============
-
-        /// <summary>
-        /// 用户等级（免费/付费/企业）
-        /// </summary>
-        public UserLevel Level { get; private set; } = UserLevel.Free;
-
-        /// <summary>
-        /// 付费到期时间
-        /// </summary>
-        public DateTime? SubscriptionExpiry { get; private set; }
-
-        // ============ 注册信息 ============
 
         /// <summary>
         /// 注册来源（WeChat/Mobile/Web/Admin）
@@ -412,34 +399,8 @@ namespace OpenFindBearings.Domain.Aggregates
             UpdateTimestamp();
         }
 
-        /// <summary>
-        /// 升级为付费用户
-        /// </summary>
-        public void UpgradeToPremium(DateTime expiry)
-        {
-            Level = UserLevel.Premium;
-            SubscriptionExpiry = expiry;
-            UpdateTimestamp();
-        }
 
-        /// <summary>
-        /// 升级为企业用户
-        /// </summary>
-        public void UpgradeToEnterprise()
-        {
-            Level = UserLevel.Enterprise;
-            UpdateTimestamp();
-        }
 
-        /// <summary>
-        /// 降级为免费用户
-        /// </summary>
-        public void DowngradeToFree()
-        {
-            Level = UserLevel.Free;
-            SubscriptionExpiry = null;
-            UpdateTimestamp();
-        }
 
         // 改动说明：移除 AssignToMerchant / RemoveFromMerchant——它们写的是已废弃的 User.MerchantId 单值列，
         //   商户归属改由 MerchantMember 成员表表达

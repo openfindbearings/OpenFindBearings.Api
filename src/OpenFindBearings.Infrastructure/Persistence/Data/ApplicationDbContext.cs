@@ -42,9 +42,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
         // ============ 邀请管理 ============
         public DbSet<StaffInvitation> StaffInvitations { get; set; }
 
-        // ============ 付费记录 ============
-        public DbSet<PaymentRecord> PaymentRecords { get; set; }
-
         // ============ 用户偏好 ============
         public DbSet<UserPreference> UserPreferences { get; set; }
 

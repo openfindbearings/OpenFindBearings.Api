@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using OpenFindBearings.Domain.Enums;
 
 namespace OpenFindBearings.Domain.Events
@@ -105,27 +105,6 @@ namespace OpenFindBearings.Domain.Events
         {
             UserId = userId;
             AuthUserId = authUserId;
-            OccurredAt = DateTime.UtcNow;
-        }
-    }
-
-    /// <summary>
-    /// 用户升级事件（免费→付费）
-    /// </summary>
-    public class UserUpgradedEvent : INotification
-    {
-        public Guid UserId { get; }
-        public UserLevel OldLevel { get; }
-        public UserLevel NewLevel { get; }
-        public DateTime ExpiryAt { get; }
-        public DateTime OccurredAt { get; }
-
-        public UserUpgradedEvent(Guid userId, UserLevel oldLevel, UserLevel newLevel, DateTime expiryAt)
-        {
-            UserId = userId;
-            OldLevel = oldLevel;
-            NewLevel = newLevel;
-            ExpiryAt = expiryAt;
             OccurredAt = DateTime.UtcNow;
         }
     }
