@@ -1,4 +1,5 @@
-﻿using OpenFindBearings.Api.Services;
+using OpenFindBearings.Api.Extensions;
+using OpenFindBearings.Api.Services;
 using OpenFindBearings.Domain.Repositories;
 using System.Collections.Concurrent;
 
@@ -14,8 +15,8 @@ namespace OpenFindBearings.Api.Middleware
         private readonly RequestDelegate _next;
         private readonly ILogger<RateLimitingMiddleware> _logger;
         private readonly IServiceProvider _serviceProvider;
-        // 内部服务间调用令牌（配置 Internal:ApiToken）。非空时，携带匹配 X-Internal-Token 头的请求豁免用户级限流。
-        private readonly string? _internalToken;
+        // 内部服务间调用令牌校验器配置（Internal:ApiTokens 集合或旧单值 Internal:ApiToken），携带合法 X-Internal-Token 头的请求豁免用户级限流。
+        private readonly IConfiguration _configuration;
 
         // 缓存限流配置，避免每次请求都查数据库
         private static Dictionary<string, int>? _cachedLimits;
@@ -62,7 +63,7 @@ namespace OpenFindBearings.Api.Middleware
             _next = next;
             _logger = logger;
             _serviceProvider = serviceProvider;
-            _internalToken = configuration["Internal:ApiToken"];
+            _configuration = configuration;
         }
 
         public async Task InvokeAsync(HttpContext context, ICurrentUserService currentUser)
@@ -85,11 +86,9 @@ namespace OpenFindBearings.Api.Middleware
             }
 
             // 内部服务间调用豁免：API 无公网 ingress，App 流量全部经 BFF 单一 Pod IP 转发，
-            // 按来源 IP 的 guest 限流会误伤聚合流量（正常浏览即触发 429）。BFF→API 携带匹配的
-            // X-Internal-Token 头时跳过用户级限流，边缘限流交由 nginx/BFF 承担。
-            if (!string.IsNullOrEmpty(_internalToken)
-                && context.Request.Headers.TryGetValue("X-Internal-Token", out var internalHeader)
-                && string.Equals(internalHeader.ToString(), _internalToken, StringComparison.Ordinal))
+            // 按来源 IP 的 guest 限流会误伤聚合流量（正常浏览即触发 429）。携带合法内部令牌的
+            // 请求跳过用户级限流，边缘限流交由 nginx/BFF 承担；令牌支持多值集合，见 InternalTokenValidator。
+            if (InternalTokenValidator.IsValid(_configuration, context.Request.Headers["X-Internal-Token"].FirstOrDefault()))
             {
                 await _next(context);
                 return;
