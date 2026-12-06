@@ -57,7 +57,7 @@ namespace OpenFindBearings.Application.Services
         /// <summary>
         /// buff 文案清单（任务中心商家福利卡、牌级页权益清单展示用，按等级序数）。
         /// 改动说明（v2.19.0）：每条都写明"加什么"——个人轴承币、每日免费额度或置顶费折扣，
-        /// 避免"每日签到 +1"被误解为商家金或签到次数
+        /// 避免"每日签到 +1"被误解为经营账户收入或签到次数
         /// </summary>
         public static List<string> BuffLabels(int grade)
         {

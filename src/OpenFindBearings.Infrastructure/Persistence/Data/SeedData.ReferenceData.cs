@@ -115,10 +115,6 @@ UPDATE "SystemConfigs" SET "Key" = 'Business.MerchantPremiumOnSaleMin'
 UPDATE "SystemConfigs" SET "Key" = 'Business.MerchantGoldOnSaleMin'
  WHERE "Key" = 'Business.GuildGoldOnSaleMin'
    AND NOT EXISTS (SELECT 1 FROM "SystemConfigs" s WHERE s."Key" = 'Business.MerchantGoldOnSaleMin');
-UPDATE "SystemConfigs" SET "Key" = 'Business.MerchantGoldTreasuryMin'
- WHERE "Key" = 'Business.GuildGoldTreasuryMin'
-   AND NOT EXISTS (SELECT 1 FROM "SystemConfigs" s WHERE s."Key" = 'Business.MerchantGoldTreasuryMin');
-DELETE FROM "SystemConfigs" WHERE "Key" IN ('Business.GuildPremiumOnSaleMin', 'Business.GuildGoldOnSaleMin', 'Business.GuildGoldTreasuryMin');
 
 -- ===== rules.术语收敛 =====
 UPDATE "PointGrantRules" SET "DisplayName" = '勋章解锁奖励', "Description" = '勋章点亮一次性可花积分甜头（实际分值按勋章定义覆盖）'
