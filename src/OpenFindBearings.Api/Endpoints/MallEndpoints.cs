@@ -75,6 +75,8 @@ namespace OpenFindBearings.Api.Endpoints
                     icon = p.Icon,
                     // category 与旧商城目录对齐：1=服务权益 / 3=实物礼品
                     category = p.Kind == ProductKind.Service ? 1 : 3,
+                    // v3.2.1 商品形态（1=实物礼品 / 2=服务权益），商城与详情页按它区分卡面
+                    kind = (int)p.Kind,
                     price = p.PointsPrice,
                     durationHours = p.DurationHours,
                     targetKind = p.TargetKind,
