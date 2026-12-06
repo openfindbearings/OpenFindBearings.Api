@@ -30,17 +30,19 @@ namespace OpenFindBearings.Api.Endpoints
                 [FromServices] IOfferRepository offers,
                 [FromQuery] int? kind,
                 [FromQuery] int? sellerType,
+                [FromQuery] string? keyword,
                 [FromQuery] int? page,
                 [FromQuery] int? pageSize,
                 HttpContext httpContext) =>
             {
                 var p = page is null or <= 0 ? 1 : page.Value;
                 var ps = pageSize is null or <= 0 or > 50 ? 20 : pageSize.Value;
-                var (items, total) = await offers.GetPagedAsync(kind, sellerType, p, ps, httpContext.RequestAborted);
+                var (items, total) = await offers.GetPagedAsync(kind, sellerType, keyword, p, ps, httpContext.RequestAborted);
                 return ApiResponseHelper.Paged(items.Select(o => new
                 {
                     offerId = o.Id,
                     sourceType = (int)o.SourceType,
+                    sourceId = o.SourceId,
                     sellerType = (int)o.SellerType,
                     kind = (int)o.Kind,
                     title = o.Title,
@@ -55,6 +57,67 @@ namespace OpenFindBearings.Api.Endpoints
             .AllowAnonymous()
             .WithName("GetMallOffers")
             .WithSummary("统一货架");
+
+            /// <summary>
+            /// 权益目录（v3.1.0）：可售服务权益与实物礼品，匿名可读，供商城权益 tab 与游客浏览。
+            /// </summary>
+            group.MapGet("/benefits", async (
+                [FromServices] IProductRepository products,
+                HttpContext httpContext) =>
+            {
+                var list = await products.GetSellableAsync(httpContext.RequestAborted);
+                return ApiResponseHelper.Ok(list.Select(p => new
+                {
+                    id = p.Id,
+                    key = p.Key,
+                    name = p.Name,
+                    description = p.Description,
+                    icon = p.Icon,
+                    // category 与旧商城目录对齐：1=服务权益 / 3=实物礼品
+                    category = p.Kind == ProductKind.Service ? 1 : 3,
+                    price = p.PointsPrice,
+                    durationHours = p.DurationHours,
+                    targetKind = p.TargetKind,
+                    stock = p.Stock,
+                    soldCount = p.SoldCount,
+                    soldOut = !p.HasStock()
+                }).ToList(), httpContext: httpContext);
+            })
+            .AllowAnonymous()
+            .WithName("GetMallBenefits")
+            .WithSummary("权益目录");
+
+            /// <summary>
+            /// 权益详情（v3.0.0）：服务类商品详情，匿名可读，供商城权益详情页使用。
+            /// </summary>
+            group.MapGet("/benefits/{id:guid}", async (
+                Guid id,
+                [FromServices] IProductRepository products,
+                HttpContext httpContext) =>
+            {
+                var p = await products.GetByIdAsync(id, httpContext.RequestAborted);
+                if (p == null || !p.Enabled || !p.IsActive)
+                    return ApiResponseHelper.NotFound("权益不存在或已下架", httpContext);
+                return ApiResponseHelper.Ok(new
+                {
+                    id = p.Id,
+                    key = p.Key,
+                    name = p.Name,
+                    description = p.Description,
+                    icon = p.Icon,
+                    kind = (int)p.Kind,
+                    issuerType = (int)p.IssuerType,
+                    pointsPrice = p.PointsPrice,
+                    durationHours = p.DurationHours,
+                    targetKind = p.TargetKind,
+                    stock = p.Stock,
+                    soldCount = p.SoldCount,
+                    sellable = p.IsSellable
+                }, httpContext: httpContext);
+            })
+            .AllowAnonymous()
+            .WithName("GetMallBenefit")
+            .WithSummary("权益详情");
 
             /// <summary>
             /// 货架详情（v3.0.0）：按 OfferId 取单条，匿名可读。

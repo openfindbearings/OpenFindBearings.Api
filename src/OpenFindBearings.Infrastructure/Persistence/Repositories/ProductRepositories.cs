@@ -280,11 +280,17 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
 
         /// <inheritdoc/>
         public async Task<(List<Offer> Items, int Total)> GetPagedAsync(int? kind, int? sellerType,
-            int page, int pageSize, CancellationToken cancellationToken = default)
+            string? keyword, int page, int pageSize, CancellationToken cancellationToken = default)
         {
             var query = _context.Set<Offer>().Where(o => o.Sellable && o.IsActive);
             if (kind.HasValue) query = query.Where(o => (int)o.Kind == kind.Value);
             if (sellerType.HasValue) query = query.Where(o => (int)o.SellerType == sellerType.Value);
+            // v3.0.0 统一搜索：按标题模糊匹配，覆盖轴承型号与商品名称
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                var kw = $"%{keyword.Trim()}%";
+                query = query.Where(o => EF.Functions.ILike(o.Title, kw));
+            }
 
             var total = await query.CountAsync(cancellationToken);
             var items = await query

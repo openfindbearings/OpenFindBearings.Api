@@ -98,8 +98,8 @@ namespace OpenFindBearings.Domain.Repositories
     /// </summary>
     public interface IOfferRepository
     {
-        /// <summary>货架分页（可按品类/卖家过滤，仅可售）</summary>
-        Task<(List<Offer> Items, int Total)> GetPagedAsync(int? kind, int? sellerType, int page, int pageSize,
+        /// <summary>货架分页（可按品类/卖家/关键词过滤，仅可售）</summary>
+        Task<(List<Offer> Items, int Total)> GetPagedAsync(int? kind, int? sellerType, string? keyword, int page, int pageSize,
             CancellationToken cancellationToken = default);
 
         /// <summary>按 OfferId 取</summary>

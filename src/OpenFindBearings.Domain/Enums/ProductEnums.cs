@@ -134,4 +134,22 @@ namespace OpenFindBearings.Domain.Enums
         /// <summary>服务权益</summary>
         Service = 3
     }
+
+    /// <summary>
+    /// 权益持有状态（v3.1.0）：开源即时使用时恒为 Active；闭源囤积模式下先 Unused，使用时激活。
+    /// </summary>
+    public enum UserBenefitStatus
+    {
+        /// <summary>已购买未使用（闭源囤积）</summary>
+        Unused = 0,
+
+        /// <summary>生效中</summary>
+        Active = 1,
+
+        /// <summary>已用完（次数型归零）</summary>
+        Used = 2,
+
+        /// <summary>已过期</summary>
+        Expired = 3
+    }
 }
