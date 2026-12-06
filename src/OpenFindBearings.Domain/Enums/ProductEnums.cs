@@ -136,6 +136,18 @@ namespace OpenFindBearings.Domain.Enums
     }
 
     /// <summary>
+    /// 订单类型（v3.2.0）：兑换单走积分商城，交易单由闭源交易域写入。
+    /// </summary>
+    public enum OrderType
+    {
+        /// <summary>积分兑换订单（开源）</summary>
+        Exchange = 1,
+
+        /// <summary>交易订单（闭源交易域预留）</summary>
+        Trade = 2
+    }
+
+    /// <summary>
     /// 权益持有状态（v3.1.0）：开源即时使用时恒为 Active；闭源囤积模式下先 Unused，使用时激活。
     /// </summary>
     public enum UserBenefitStatus

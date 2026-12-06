@@ -45,6 +45,14 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
+        public Task<List<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+        {
+            if (ids.Count == 0) return Task.FromResult(new List<Product>());
+            var set = ids.ToList();
+            return _context.Set<Product>().Where(p => set.Contains(p.Id)).ToListAsync(cancellationToken);
+        }
+
+        /// <inheritdoc/>
         public async Task AddAsync(Product product, CancellationToken cancellationToken = default)
         {
             await _context.Set<Product>().AddAsync(product, cancellationToken);
@@ -262,6 +270,28 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         {
             _context.MarkModified(benefit);
             return Task.CompletedTask;
+        }
+
+        /// <inheritdoc/>
+        public async Task<(List<UserBenefit> Items, int Total)> GetByUserPagedAsync(Guid userId, int? status,
+            int page, int pageSize, CancellationToken cancellationToken = default)
+        {
+            var now = DateTime.UtcNow;
+            var query = _context.Set<UserBenefit>().Where(b => b.UserId == userId && b.IsActive);
+
+            // 状态过滤按惰性判定：EndAt 到期即视为已过期，不依赖后台任务落库
+            if (status == 1)
+                query = query.Where(b => b.Status == UserBenefitStatus.Active && (b.EndAt == null || b.EndAt > now));
+            else if (status == 3)
+                query = query.Where(b => b.Status == UserBenefitStatus.Expired || (b.EndAt != null && b.EndAt <= now));
+
+            var total = await query.CountAsync(cancellationToken);
+            var items = await query
+                .OrderByDescending(b => b.CreatedAt)
+                .Skip((Math.Max(page, 1) - 1) * Math.Clamp(pageSize, 1, 100))
+                .Take(Math.Clamp(pageSize, 1, 100))
+                .ToListAsync(cancellationToken);
+            return (items, total);
         }
     }
 

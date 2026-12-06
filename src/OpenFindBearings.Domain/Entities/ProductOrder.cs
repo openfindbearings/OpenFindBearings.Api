@@ -13,6 +13,12 @@ namespace OpenFindBearings.Domain.Entities
         /// <summary>兑换用户 ID</summary>
         public Guid UserId { get; private set; }
 
+        /// <summary>订单号（v3.2.0，唯一，形如 EX202612061405123456）</summary>
+        public string OrderNo { get; private set; } = string.Empty;
+
+        /// <summary>订单类型（v3.2.0）：1=积分兑换 / 2=交易（闭源预留）</summary>
+        public OrderType OrderType { get; private set; } = OrderType.Exchange;
+
         /// <summary>商品 ID（目录行；快照字段另存，删目录不丢历史）</summary>
         public Guid ProductId { get; private set; }
 
@@ -64,6 +70,10 @@ namespace OpenFindBearings.Domain.Entities
         /// <summary>EF 无参构造</summary>
         protected ProductOrder() { }
 
+        /// <summary>生成订单号（v3.2.0）：EX + UTC 时间戳 + 4 位随机，唯一索引兜底</summary>
+        private static string NewOrderNo()
+            => $"EX{DateTime.UtcNow:yyyyMMddHHmmss}{Random.Shared.Next(1000, 10000)}";
+
         /// <summary>
         /// 创建订单（扣分成功后同事务写入；bizId 幂等由积分流水侧保证）。
         /// 实物商品传入收货三件套，物流走 ShipStatus。
@@ -75,6 +85,8 @@ namespace OpenFindBearings.Domain.Entities
             return new ProductOrder
             {
                 UserId = userId,
+                OrderNo = NewOrderNo(),
+                OrderType = OrderType.Exchange,
                 ProductId = product.Id,
                 ProductKey = product.Key,
                 ProductName = product.Name,
