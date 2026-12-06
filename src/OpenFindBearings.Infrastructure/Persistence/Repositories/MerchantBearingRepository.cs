@@ -285,12 +285,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
 /// <inheritdoc/>
-        public async Task<int> CountCreatedSinceAsync(Guid merchantId, DateTime sinceUtc, CancellationToken cancellationToken = default)
-        {
-            // v2.6.0 集体任务 products 指标：窗口内新上架的产品关联（含待审核，鼓励供给动作本身）
-            return await _context.Set<MerchantBearing>()
-                .CountAsync(mb => mb.MerchantId == merchantId && mb.IsActive && mb.CreatedAt >= sinceUtc, cancellationToken);
-        }
 
         /// <summary>
         /// 商城货源流分页搜索（v2.14.0 商城导购）：以在售关联为行，DB 级过滤/排序/分页。

@@ -4,7 +4,7 @@ namespace OpenFindBearings.Application.Services
 {
     /// <summary>
     /// 商家 buff 目录（v2.5.0 商家经济）：等级 → 被动加成的静态规则表（承设计 6977 定案）。
-    /// 全部为"赚取加数/乘数、额度加数、消费折扣"四类的纯查表——无金库提分到个人路径（合规红线）；
+    /// 全部为"赚取加数/乘数、额度加数、消费折扣"四类的纯查表——无经营账户提分到个人路径（合规红线）；
     /// 加成结果仍受 PointGrantRule 日上限约束（先加成后截顶）
     /// </summary>
     public static class MerchantBuffs

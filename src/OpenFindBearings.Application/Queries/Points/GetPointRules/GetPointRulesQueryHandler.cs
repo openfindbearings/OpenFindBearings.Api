@@ -44,7 +44,7 @@ namespace OpenFindBearings.Application.Queries.Points.GetPointRules
         /// <returns>规则数据源 DTO</returns>
         public async Task<PointRulesDto> Handle(GetPointRulesQuery request, CancellationToken cancellationToken)
         {
-            _logger.LogInformation("获取轴承币与商家金规则数据源");
+            _logger.LogInformation("获取轴承币规则数据源");
 
             var dto = new PointRulesDto();
 

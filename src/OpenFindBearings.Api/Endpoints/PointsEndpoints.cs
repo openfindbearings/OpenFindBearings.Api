@@ -240,9 +240,6 @@ namespace OpenFindBearings.Api.Endpoints
 
                 // 改动说明（v1.36.1）：寻货加量两条规则是**消费定价**不是赚分任务，
                 // 从任务清单过滤（Admin 规则页保留可调价）；否则任务中心出现"自动发放"的伪任务
-                // 改动说明（v2.6.0 M3）：merchant_task 是集体任务 Job 结算的被动发放（个人无对应动作），
-                // 同口径过滤——它的展示面是商家集体任务卡
-                // 改动说明（v2.12.0 等级玩法）：level_up_bonus 升档礼随跨档自动到账（个人无主动动作），
                 // 展示面是段位进度条与流水，同口径过滤
                 var pricingOnlyTypes = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
                 {
@@ -608,8 +605,8 @@ namespace OpenFindBearings.Api.Endpoints
             // ============ 公开端（无需认证） ============
 
             /// <summary>
-            /// 轴承币与商家金规则数据源（v2.17.0 规则数据源）：Taro 规则页渲染用，
-            /// 聚合轴承币/商家金各项数值（分值/阶梯/上限/汇率/升档礼），匿名可访问——
+        /// 轴承币规则数据源（v2.17.0）：Taro 规则页渲染用，
+        /// 聚合轴承币与段位各项数值（分值/阶梯/上限/升档礼），匿名可访问——
             /// 规则页对未登录用户亦展示，数值随运营改配置实时跟随，消除前端硬编码漂移
             /// </summary>
             app.MapGet("/api/points/rules", async (
@@ -621,8 +618,8 @@ namespace OpenFindBearings.Api.Endpoints
                 return ApiResponseHelper.Ok(result, httpContext: httpContext);
             })
             .WithName("GetPublicPointRules")
-            .WithSummary("轴承币与商家金规则数据源")
-            .WithDescription("规则页数据源：轴承币/商家金各项数值，匿名可访问")
+            .WithSummary("轴承币规则数据源")
+            .WithDescription("规则页数据源：轴承币各项数值，匿名可访问")
             .AllowAnonymous();
         }
 
@@ -637,17 +634,8 @@ namespace OpenFindBearings.Api.Endpoints
         }
 
         /// <summary>
-        /// 任务定义请求公共校验（键/名必填、指标与周期与奖励枚举合法、数值为正）；通过返回 null
+        /// 积分规则更新请求（字段可空=不修改）
         /// </summary>
-    }
-
-    /// <summary>集体任务新建请求（TaskKey 创建后不可变）</summary>
-
-    /// <summary>集体任务编辑请求（TaskKey 不在字段内——锚定台账不可改）</summary>
-
-    /// <summary>
-    /// 积分规则更新请求（字段可空=不修改）
-    /// </summary>
     /// <param name="Amount">基础分值</param>
     /// <param name="DailyLimit">每日上限（0=不限）</param>
     /// <param name="LadderJson">连续阶梯 JSON 数组</param>
@@ -682,5 +670,6 @@ namespace OpenFindBearings.Api.Endpoints
                 return null;
             }
         }
+    }
     }
 }

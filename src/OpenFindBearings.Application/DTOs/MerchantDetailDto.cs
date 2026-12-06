@@ -47,7 +47,7 @@ namespace OpenFindBearings.Application.DTOs
         public bool IsMerchantMember { get; set; }
 
         /// <summary>
-        /// v2.6.0 商家主页：集体任务累计达成次数（勋章园卡"通关史"，所有访客可见）
+        /// v2.6.0 商家主页：履约累计达成次数（历史记录，所有访客可见）
         /// </summary>
         public int CompletedTaskCount { get; set; }
 
