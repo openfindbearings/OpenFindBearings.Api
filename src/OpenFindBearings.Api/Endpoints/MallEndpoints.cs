@@ -10,7 +10,7 @@ namespace OpenFindBearings.Api.Endpoints
 {
     /// <summary>
     /// 商城接口：服务权益目录与积分兑换。
-    /// 实物商品交易由独立交易服务承接，本模块只处理即时生效的虚拟权益。
+    /// 本模块只处理即时生效的虚拟权益（置顶卡等），不涉及实物履约。
     /// </summary>
     public static class MallEndpoints
     {

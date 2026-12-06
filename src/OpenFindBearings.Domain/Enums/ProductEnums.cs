@@ -2,7 +2,7 @@ namespace OpenFindBearings.Domain.Enums
 {
     /// <summary>
     /// 商品形态：开源商城只提供服务类权益（购买后即时生效）。
-    /// 实物商品交易由独立交易服务承接，不进入开源商品域。
+    /// 商品域只承载服务类商品，不含实物履约。
     /// </summary>
     public enum ProductKind
     {

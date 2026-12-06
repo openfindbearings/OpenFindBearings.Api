@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.32
-**日期：** 2026-12-02
-**上一版：** v1.59.31
+**版本：** v1.59.34
+**日期：** 2026-12-06
+**上一版：** v1.59.33
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -19,7 +19,7 @@
 > 2. **入驻发现搜索支持拼音**：`GET /api/merchant/claimable?keyword=` 在原有中文子串之外，额外匹配全拼、首字母与模糊拼音（如 `lyzc`、`luoyang`、`luoyan` 均可命中「洛阳轴承集团…」）；`GET /api/admin/merchants` 的 `keyword` 同口径生效。
 > 3. **品牌 DTO 透出检索键**：`BrandDto` 新增 `searchPinyin` / `searchInitials` / `searchPinyinFuzzy`，供移动端品牌 Tab 在内存过滤时使用拼音匹配。
 > 4. **迁移 `AddSearchPinyinKeys`**：只加六列（Merchants 与 Brands 各三列），不含数据 SQL；历史行由启动种子幂等回填。
-> 说明：开源侧同批次的文档编号也为 v1.59.15（拼音检索），闭源因已有同号内容（粉丝数修复）顺延为 v1.59.18 合并记录。
+> 说明：开源侧同批次的文档编号也为 v1.59.15（拼音检索），扩展版因已有同号内容（粉丝数修复）顺延为 v1.59.18 合并记录。
 > v1.59.15 变更（商家粉丝数修复与禁止自关注，无新端点）：> 1. **商家粉丝数恢复真实值**：关注与取关（含批量取消关注）在写入/删除 `UserMerchantFollows` 的同一事务内调整 `Merchants.FollowerCount`；`MerchantDto.FollowerCount` 与商家详情、Admin 商家列表、移动端店铺页同源。原实现只写连接表、从不更新该列，粉丝数恒为 0。
 > 2. **数据迁移 `BackfillMerchantFollowerCount`**：按 `UserMerchantFollows` 一次性重算既有商家的 `FollowerCount`，无关注记录的残留值清零。
 > 3. **禁止关注自己的商户**：`POST /api/me/follows/merchants/{merchantId}` 对「当前用户是该商户在职成员」直接返回 400「不能关注自己的商户」，避免刷高自家粉丝数与污染「我关注的商家」。商家详情 `MerchantDetailDto.IsMerchantMember` 供前端隐藏关注入口。
@@ -40,7 +40,7 @@
 > 2. **批量改价按百分比**（`pricePercent`，`percent` 取值 -80～200）：只改带货币单位（`¥`/`￥`/`元`/`块`）的数字或纯数字文本，`电议`/`面议`/纯文字跳过并回报原因；改动幅度默认保留两位小数并去掉多余零，数值价 `numericPrice` 同步重算，已通过审核的商品重新送审。
 > 3. **修复单条编辑不重算数值价**：`PUT /api/merchant/bearings/{id}` 在价格文本变化时同步更新 `numericPrice`，价格排序与价格区间筛选恢复生效。
 > 4. **清理陈旧条目**：删除文档中已不存在的 `GET /api/merchant/inventory/import-context` 行。
-> v1.59.11 变更（闭源：移动端库存导入下线 + 批量导入加固）：
+> v1.59.11 变更（扩展版：移动端库存导入下线 + 批量导入加固）：
 > 1. **删除 `GET /api/merchant/inventory/import-context`**：移动端不再提供文件库存导入（对齐千牛/抖店等主流电商，批量文件导入只放 PC 后台），BFF 也不再直连 Sync，该判权端点无调用方。
 > 2. **`POST /api/sync/merchantbearings/batch` 支持 `merchantId`**：请求项新增可选 `MerchantId`，有值时按商家主键精确定位（后台代导入），否则沿用 `MerchantName` 模糊匹配（爬虫链路行为不变），杜绝同名近似商家导错店。
 > 3. **品牌校验放宽**：`BrandCode` 由"仅比编码"改为"编码或品牌名称任一匹配（忽略大小写）"，导入表的「品牌」列填中文名不再成片报「品牌不匹配」。
@@ -182,6 +182,8 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.34 | 2026-12-06 | **开源商城收敛（删除端点，无新增）**：移除实物兑换 `POST /api/mall/redeem-gift`、确认收货 `POST /api/mall/orders/{id}/confirm-receipt`、收货地址簿 `/api/me/addresses`、商家金库 `/api/merchant/treasury*`、商家挂礼 `/api/merchant/gifts*`、礼品订单 `/api/merchant/gift-orders*`、Admin 挂礼审核与托管订单退款、商家集体任务 `/api/points/merchant-tasks` 与 `/api/points/merchant-ranking`、Admin 任务定义；迁移 `SimplifyOpenMarketplace` 删除相关表列。商城仅保留轴承货源与服务权益 |
+| v1.59.33 | 2026-12-03 | **我的页快捷卡片自定义**：`UserPreferences` 新增可空 `MyGridKeys`（JSON 字符串数组，迁移 `AddUserPreferenceMyGridKeys`）；新增 `PUT /api/me/my-grid-keys`（最多 7 个功能键，空数组表示清空，服务端只校验格式与数量、未知 key 由前端过滤），`GET /api/me/profile` 增 `myGridKeys`（null=从未设置，前端用默认组合） |
 | v1.59.32 | 2026-12-02 | **评价系统修复批次**（端点路径不变，行为与字段收紧）：提交评价必须"谈成"（`SourcingDealOutcome.Confirmed` 且 `FeedbackAt` 非空不再够用），窗口锚点改为 `SourcingResponse.ConfirmedAt`（首次谈成，重复提交回执不续期）；L1 高危命中先写 `ReviewViolations` 再返回 400，违规累计达 `Review.ViolationScoreThreshold`（默认 3 次/`ViolationSuspendDays` 天）暂停评价能力；`Review.Enabled=false` 时评价列表/评分/待评价/我的评价统一返回空；举报处理结果新增站内信通知；`TradeReviewDto` 增 `reviewerUserId`、删无消费的 `partNumber`，公开列表实名评价下发脱敏昵称（首字 + **）；`MerchantDetailDto` 增 `pendingReviewCount`；`MobileConfigDto` 增 `reviewEnabled`/`reviewAllowAnonymous`；敏感词导入按全部词条（含停用）去重、单条保存校验级别/分类/备注长度、正则匹配超时转待审、词库加载超 5000 条截断告警；迁移 `AddReviewViolationsAndConfirmedAt`（`SourcingResponses.ConfirmedAt` + `ReviewViolations` 表 + 评价正文列放宽 2000） |：新增商家评价、举报与敏感词词库三类能力。用户侧 5 个端点（提交评价、商家评价列表、我的待评价、我提交的评价、举报评价），管理端 7 个（评价列表/处置、举报队列/处理、词库分页/新增/更新）。内容安全：高危词直接拒绝不入库、中低危转待审、`manual` 模式全审、联系方式与站外导流自动脱敏；评分只聚合已发布，不足 `Review.MinCountForAverage` 不下发平均分。`MerchantDetailDto` 增 `ratingAverage`/`ratingCount`/`topTags`，`BearingMerchantDto` 增 `ratingAverage`/`ratingCount`。新增权限点 `review.manage`、7 个 `Review.*` 配置键、迁移 `AddTradeReviews`（三表） |
 | v1.59.30 | 2026-12-01 | **系统配置分组重划分**（契约不变，仅 `Group` 取值变化）：原 `Business` 组混装 22 项、横跨反馈/礼品/商家牌级/寻货回执/引流分成/时区六主题，按业务域拆为 `Sourcing`（寻货配额 + 成交回执反刷，6 项）、`Merchant`（卡级/升档礼/保级/金牌金库，11 项）、`Points`（trickle 上供 + 挂礼结算上限，6 项）、`System`（业务日界偏移 + 意见反馈日限，与限流/可信度合并为 8 项）；`Business` 组不再存在。迁移 `20261201100000_RegroupSystemConfigs` 改写存量行，种子 `SeedData.Config.cs` 同步（`EnsureConfigKeysAsync` 只补缺失键、不覆盖存量 Group，故必须由迁移改写）。`GET /api/admin/config` 的 `groupFilter` 参数语义不变 |
 | v1.59.29 | 2026-11-30 | **两处运行期缺陷**：① `GET /api/bearings/by-code/{partNumber}` 恒 404——处理器用 `ToDto() as BearingDetailDto` 取详情，但 `ToDto` 只构造基类 `BearingDto`，派生类转换恒失败，改为直接构造 `BearingDetailDto`；② 缺参/类型不符由框架抛 `BadHttpRequestException`，原落 500「服务器内部错误」，改为 400「请求参数错误」并透出缺失参数名 |
@@ -190,7 +192,7 @@
 | v1.59.24 | 2026-11-29 | **运行期缺陷修复（无新增端点）**：权限判定补 RolePermissions 预加载、401/403 回带 message、越权改 403、价格按 PriceVisibility 对匿名隐藏、商家详情 isFollowed 落值、仓储分页钳制、ICommand 事务化、证照上传补管理员校验、login-methods 返回 Identity 绝对地址、后台 Job 取消处理 |
 | v1.59.23 | 2026-11-27 | 新增 `GET /api/achievements/merchant-wall?merchantId=`（商家维度全目录+本店进度，仅本店在职成员；商家勋章页 N/M 与未解锁项数据源）；`/api/merchants/{id}/achievements` 说明补「仅已解锁」。顺带清掉 `merchant_verified` 的重复称号（认证只由 IsVerified 表达） |
 | v1.59.12 | 2026-11-06 | **商品批量维护（+1 端点）**：新增 `POST /api/merchant/bearings/batch`（上架/下架/补货/按百分比改价/删除，单次 ≤100 件，逐件返回成功或跳过原因）；批量改价只处理可解析为价格的文本（带 `¥`/`￥`/`元`/`块` 或纯数字），`电议`/`面议` 跳过；修复 `PUT /api/merchant/bearings/{id}` 改价后数值价不重算；删除已下线端点与外部导入流程的陈旧描述 |
-| v1.59.11 | 2026-11-05 | **闭源：移动端库存导入下线 + 批量导入加固**：删除 `GET /api/merchant/inventory/import-context`（移动端不再提供文件库存导入，批量导入只在 PC 后台），商家端点 24→23；`POST /api/sync/merchantbearings/batch` 支持可选 `merchantId` 精确定位商家；品牌校验改为编码或名称任一匹配；失败项按「第 N 行: 原因」逐行回传 |
+| v1.59.11 | 2026-11-05 | **扩展版：移动端库存导入下线 + 批量导入加固**：删除 `GET /api/merchant/inventory/import-context`（移动端不再提供文件库存导入，批量导入只在 PC 后台），商家端点 24→23；`POST /api/sync/merchantbearings/batch` 支持可选 `merchantId` 精确定位商家；品牌校验改为编码或名称任一匹配；失败项按「第 N 行: 原因」逐行回传 |
 | v1.59.10 | 2026-11-04 | **管理端商家认证筛选修正（无新端点）**：`GET /api/admin/merchants` 的 `verifiedOnly` 改双向过滤（`true` 仅已认证、`false` 仅未认证、不传不限）；原实现只在 `true` 时过滤，`false` 等于不过滤，导致 Admin「未认证」页签混入已认证商家 |
 | v1.59.9 | 2026-11-04 | **健康检查去跨服务依赖（无新端点）**：`/health` 移除探测 Identity 的 `external_api`（该检查卡住会让 API 探针超时并被 liveness 杀进程，形成重启连锁）；探针分层为 startup/liveness→`/health/live`、readiness→`/health`，端点集合不变 |
 | v1.59.8 | 2026-11-03 | **互联网来源联系方式回归公开口径（无新端点）**：`MerchantDetailDto.contact` 与 `BearingMerchantDto.contactPhone` 对互联网来源商家原样下发手机号（不再 `138****1234` 脱敏），前端可一键拨号；删除 `ContactMasker`。认证/其他商家仍不下发 |
@@ -711,30 +713,9 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 |---|---|---|
 | GET | /api/mall/items | 商城目录（生效价/闪购态/库存/礼品归属商户名+本人余额） |
 | POST | /api/mall/redeem | 虚拟权益兑换（body: itemId/targetRef/requestId/useTreasury；金库通道仅商户管理员） |
-| POST | /api/mall/redeem-gift | 实物礼品托管兑换（收货三件套必填；自兑排除+同址同机月限3） |
-| POST | /api/mall/orders/{id}/confirm-receipt | 确认收货（触发金库结算 settle:{订单} 幂等） |
 | GET | /api/mall/orders | 我的兑换订单分页（含物流态） |
 | GET | /api/admin/mall/items | 目录全量含停用（system.manage） |
 | PUT | /api/admin/mall/items/{id} | 编辑商品（价格/闪购窗口 UTC/库存/上下架，system.manage） |
-| GET | /api/admin/mall/gifts/pending | 待审商家挂礼队列（merchant.verify） |
-| POST | /api/admin/mall/gifts/{id}/approve | 挂礼审核定档（平台定价 ≤Business.GiftPriceCeiling，merchant.verify） |
-| POST | /api/admin/mall/gifts/{id}/reject | 挂礼驳回（原因商户可见，merchant.verify） |
-| GET | /api/admin/mall/orders/escrow | 托管中实物礼品单（merchant.manage） |
-| POST | /api/admin/mall/orders/{id}/refund | 争议退款（仅未结算单原路退分，merchant.manage） |
-
-### 商家金库与挂礼（/api/merchant，X-Merchant-Id 上下文，业务资格鉴权零 RBAC 键）
-| 方法 | 路径 | 说明 |
-|---|---|---|
-| GET | /api/merchant/treasury | 金库余额/累计（仅管理员） |
-| GET | /api/merchant/treasury/transactions | 金库流水分页（仅管理员） |
-| POST | /api/merchant/gifts | 申请挂礼（仅管理员，进待审默认下架） |
-| GET | /api/merchant/gifts | 我的挂礼列表含审核态（仅管理员） |
-| POST | /api/merchant/gifts/{id}/offshelf | 下架礼品（仅管理员，存量订单不受影响） |
-| POST | /api/merchant/gifts/image | 礼品图上传（对象存储相对 URL，仅管理员，5MB 图片） |
-| GET | /api/merchant/gift-orders | 礼品订单列表（在职成员，可按 shipStatus 过滤，含收货信息） |
-| POST | /api/merchant/gift-orders/{id}/ship | 发货登记（在职成员，物流单号必填，起算7天自动确认） |
-
-> 金库四场景 member_trickle/gift_settlement/treasury_spend/treasury_burn；六参数 SystemConfig 键（Business.TricklePercent=10 等）见《11-积分体系设计 v2.4.0》。
 
 ---
 
@@ -755,11 +736,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | /api/points/merchant-tasks | 商家集体任务板：最佳商家的周期任务进度与完成态 + completedTotal 累计达标（散人空清单） |
-| GET | /api/points/merchant-ranking | 商家实力月榜：本月金库入账 TOP20 + 我的商家回显（rank=0 未上榜） |
-| GET | /api/admin/points/merchant-tasks | 集体任务定义全量列表（points.manage） |
-| POST | /api/admin/points/merchant-tasks | 新建任务定义（TaskKey 全局唯一、创建后不可变，points.manage） |
-| PUT | /api/admin/points/merchant-tasks/{id} | 编辑任务定义（目标/周期/奖励/启停实时生效，points.manage） |
 
 > 新表 MerchantTaskDefinitions / MerchantTaskCompletions（迁移 AddMerchantTasks，含三条任务种子 + merchant_task 发放规则种子）；
 > 个人任务清单端点过滤集合新增 merchant_task（集体任务被动发放不进个人任务列表）。端点总数 190->195。
@@ -1115,7 +1091,7 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 
 ## v1.59.20
 
-- 海报底部平台名改读配置 Branding:PlatformName（缺省 OpenFindBearings）：原为代码常量，开源/闭源共用一份镜像时无法按站点改署名。
+- 海报底部平台名改读配置 Branding:PlatformName（缺省 OpenFindBearings）：原为代码常量，开源/扩展版共用一份镜像时无法按站点改署名。
 
 ## v1.59.21
 

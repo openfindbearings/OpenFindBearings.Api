@@ -5,7 +5,7 @@ namespace OpenFindBearings.Api.Extensions
     /// <summary>
     /// 内部服务令牌校验。
     /// 支持令牌集合（Internal:ApiTokens，逗号分隔），兼容旧单值配置（Internal:ApiToken）。
-    /// BFF、Admin、交易服务各持一个独立令牌，避免一处泄露波及全部内部接口，也便于单独轮换。
+    /// 各内部调用方各持一个独立令牌，避免一处泄露波及全部内部接口，也便于单独轮换。
     /// </summary>
     public static class InternalTokenValidator
     {
