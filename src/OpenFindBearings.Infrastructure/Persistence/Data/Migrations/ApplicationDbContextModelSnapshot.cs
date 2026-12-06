@@ -2251,6 +2251,14 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("OrderNo")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<int>("OrderType")
+                        .HasColumnType("integer");
+
                     b.Property<int>("PointsSpent")
                         .HasColumnType("integer");
 
@@ -2310,6 +2318,10 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OrderNo")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Orders_OrderNo");
+
                     b.HasIndex("ProductId")
                         .HasDatabaseName("IX_ProductOrders_Product");
 
@@ -2319,7 +2331,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.HasIndex("UserId", "CreatedAt")
                         .HasDatabaseName("IX_ProductOrders_User_Created");
 
-                    b.ToTable("ProductOrders", (string)null);
+                    b.ToTable("Orders", (string)null);
                 });
 
             modelBuilder.Entity("OpenFindBearings.Domain.Entities.ReviewReport", b =>

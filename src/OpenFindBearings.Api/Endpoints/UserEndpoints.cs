@@ -235,6 +235,55 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("最多 7 个功能键，空列表表示清空；未知功能键由前端过滤，服务端只校验格式与数量");
             #endregion
 
+            #region 我的权益
+            /// <summary>
+            /// 我的权益（v3.1.0）：已购权益卡列表，1=生效中 / 3=已过期，按 EndAt 惰性判过期。
+            /// </summary>
+            group.MapGet("/benefits", async (
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] OpenFindBearings.Domain.Repositories.IUserBenefitRepository benefits,
+                [FromServices] OpenFindBearings.Domain.Repositories.IProductRepository products,
+                [FromQuery] int? status,
+                [FromQuery] int? page,
+                [FromQuery] int? pageSize,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var p = page is null or <= 0 ? 1 : page.Value;
+                var ps = pageSize is null or <= 0 or > 50 ? 20 : pageSize.Value;
+                var (items, total) = await benefits.GetByUserPagedAsync(currentUser.UserId.Value, status, p, ps,
+                    httpContext.RequestAborted);
+
+                var nameMap = (await products.GetByIdsAsync(
+                        items.Select(b => b.ProductId).Distinct().ToList(), httpContext.RequestAborted))
+                    .ToDictionary(x => x.Id, x => x.Name);
+
+                var now = DateTime.UtcNow;
+                return ApiResponseHelper.Paged(items.Select(b =>
+                {
+                    var expired = b.Status == OpenFindBearings.Domain.Enums.UserBenefitStatus.Expired
+                        || (b.EndAt.HasValue && b.EndAt.Value <= now);
+                    return new
+                    {
+                        id = b.Id,
+                        productId = b.ProductId,
+                        name = nameMap.TryGetValue(b.ProductId, out var n) ? n : b.BenefitType,
+                        benefitType = b.BenefitType,
+                        targetRef = b.TargetRef,
+                        startAt = b.StartAt,
+                        endAt = b.EndAt,
+                        status = expired ? 3 : (int)b.Status,
+                        remainingCount = b.RemainingCount
+                    };
+                }).ToList(), total, p, ps, httpContext);
+            })
+            .WithName("GetMyBenefits")
+            .WithSummary("我的权益")
+            .WithDescription("已购权益卡（置顶卡等），1=生效中 / 3=已过期，到期按 EndAt 惰性判定");
+            #endregion
+
             // ============ 1.2 轴承收藏 ============
 
             #region 轴承收藏

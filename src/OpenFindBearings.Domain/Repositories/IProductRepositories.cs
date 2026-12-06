@@ -17,6 +17,9 @@ namespace OpenFindBearings.Domain.Repositories
         /// <summary>按主键取（兑换/编辑路径，事务内重读）</summary>
         Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+        /// <summary>批量按主键取（权益列表联查商品名，避免 N+1）</summary>
+        Task<List<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
         /// <summary>新增商品</summary>
         Task AddAsync(Product product, CancellationToken cancellationToken = default);
 
@@ -88,6 +91,10 @@ namespace OpenFindBearings.Domain.Repositories
 
         /// <summary>某用户当前有效的权益记录（可按类型过滤）</summary>
         Task<List<UserBenefit>> GetActiveAsync(Guid userId, string? benefitType, CancellationToken cancellationToken = default);
+
+        /// <summary>我的权益分页（v3.1.0）：1=生效中（按 EndAt 惰性判过期）/ 3=已过期，null=全部</summary>
+        Task<(List<UserBenefit> Items, int Total)> GetByUserPagedAsync(Guid userId, int? status, int page, int pageSize,
+            CancellationToken cancellationToken = default);
 
         /// <summary>标记更新（次数扣减等）</summary>
         Task UpdateAsync(UserBenefit benefit, CancellationToken cancellationToken = default);

@@ -52,8 +52,12 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
         /// </summary>
         public void Configure(EntityTypeBuilder<ProductOrder> builder)
         {
-            builder.ToTable("ProductOrders");
+            // v3.2.0 表名对齐主流电商：兑换订单与未来交易订单共用 Orders
+            builder.ToTable("Orders");
             builder.HasKey(o => o.Id);
+
+            // 订单号唯一（卡片展示与客服定位用）
+            builder.HasIndex(o => o.OrderNo).IsUnique().HasDatabaseName("UX_Orders_OrderNo");
 
             builder.HasIndex(o => new { o.UserId, o.CreatedAt })
                 .HasDatabaseName("IX_ProductOrders_User_Created");
@@ -65,6 +69,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
                 .HasDatabaseName("IX_ProductOrders_Ship_Shipped");
 
             builder.Property(o => o.ProductKey).IsRequired().HasMaxLength(64);
+            builder.Property(o => o.OrderNo).IsRequired().HasMaxLength(32);
+            builder.Property(o => o.OrderType).IsRequired();
             builder.Property(o => o.ProductName).IsRequired().HasMaxLength(64);
             builder.Property(o => o.Remark).HasMaxLength(256);
             builder.Property(o => o.CashPaid).HasPrecision(18, 2);
