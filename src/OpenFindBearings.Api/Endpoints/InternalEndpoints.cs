@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Mvc;
+using OpenFindBearings.Api.Extensions;
 using OpenFindBearings.Application.Services;
 
 namespace OpenFindBearings.Api.Endpoints
@@ -49,12 +50,15 @@ namespace OpenFindBearings.Api.Endpoints
             .WithSummary("退回积分");
         }
 
-        /// <summary>校验内部令牌（与限流中间件使用同一配置项）</summary>
+        /// <summary>
+        /// 校验内部令牌：支持令牌集合（Internal:ApiTokens）与旧单值（Internal:ApiToken），
+        /// 各调用方持独立令牌，任一命中即通过。
+        /// </summary>
         private static bool InternalTokenValid(HttpContext http)
         {
-            var configured = http.RequestServices.GetRequiredService<IConfiguration>()["Internal:ApiToken"];
+            var configuration = http.RequestServices.GetRequiredService<IConfiguration>();
             var provided = http.Request.Headers["X-Internal-Token"].FirstOrDefault();
-            return !string.IsNullOrWhiteSpace(configured) && string.Equals(provided, configured, StringComparison.Ordinal);
+            return InternalTokenValidator.IsValid(configuration, provided);
         }
 
         /// <summary>未授权响应</summary>
