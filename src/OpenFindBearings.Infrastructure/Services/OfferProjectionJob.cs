@@ -38,7 +38,7 @@ namespace OpenFindBearings.Infrastructure.Services
                 using var bootScope = _scopeFactory.CreateScope();
                 var projection = bootScope.ServiceProvider.GetRequiredService<OfferProjectionService>();
                 var offers = bootScope.ServiceProvider.GetRequiredService<OpenFindBearings.Domain.Repositories.IOfferRepository>();
-                var (_, total) = await offers.GetPagedAsync(null, null, 1, 1, stoppingToken);
+                var (_, total) = await offers.GetPagedAsync(null, null, null, 1, 1, stoppingToken);
                 if (total == 0)
                 {
                     await projection.RebuildAllAsync(stoppingToken);
