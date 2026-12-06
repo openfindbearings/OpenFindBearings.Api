@@ -183,6 +183,8 @@ namespace OpenFindBearings.Infrastructure
         services.AddScoped<IProductRepository, ProductRepository>();
         services.AddScoped<IProductOrderRepository, ProductOrderRepository>();
         services.AddScoped<IUserBenefitRepository, UserBenefitRepository>();
+        // v3.3.0 买家收货地址簿
+        services.AddScoped<IUserAddressRepository, UserAddressRepository>();
         services.AddScoped<IOfferRepository, OfferRepository>();
         services.AddScoped<OfferProjectionService>();
         services.AddScoped<IMallService, MallService>();

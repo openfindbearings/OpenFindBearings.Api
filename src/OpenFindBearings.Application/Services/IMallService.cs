@@ -22,7 +22,7 @@
         /// 防刷闸=自家礼品排除 + 同址同机月限单；扣分托管、待商家发货
         /// </summary>
         Task<RedeemResult> RedeemGiftAsync(Guid userId, Guid itemId, string receiverName, string receiverPhone,
-            string receiverAddress, string? requestId, CancellationToken cancellationToken = default);
+            string receiverAddress, string? requestId, Guid? addressId = null, CancellationToken cancellationToken = default);
 
         /// <summary>确认收货（买家本人）：结算入发布商户金库（月顶内全额，幂等 settle:{订单}）</summary>
         Task<(bool Success, string? Message, int SettledPoints)> ConfirmReceiptAsync(Guid userId, Guid orderId,

@@ -306,6 +306,171 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("GetMySummary")
             .WithSummary("我的页角标汇总")
             .WithDescription("benefitCount=生效中权益数，pendingShipCount=待发货订单数");
+
+            // ============ 收货地址簿（v3.3.0） ============
+
+            /// <summary>
+            /// 我的收货地址列表（默认置顶、时间倒序）。
+            /// </summary>
+            group.MapGet("/addresses", async (
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] OpenFindBearings.Domain.Repositories.IUserAddressRepository addresses,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var list = await addresses.GetByUserAsync(currentUser.UserId.Value, httpContext.RequestAborted);
+                return ApiResponseHelper.Ok(list.Select(a => new
+                {
+                    id = a.Id,
+                    receiverName = a.ReceiverName,
+                    phone = a.Phone,
+                    province = a.Province,
+                    city = a.City,
+                    district = a.District,
+                    detail = a.Detail,
+                    fullAddress = a.FullAddress,
+                    isDefault = a.IsDefault
+                }).ToList(), httpContext: httpContext);
+            })
+            .WithName("GetMyAddresses")
+            .WithSummary("我的收货地址");
+
+            /// <summary>
+            /// 新增收货地址：首条自动默认；设默认时同事务清空其他默认标记；上限 20 条。
+            /// </summary>
+            group.MapPost("/addresses", async (
+                [FromBody] UserAddressRequest req,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] OpenFindBearings.Domain.Repositories.IUserAddressRepository addresses,
+                [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork uow,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var err = req.Validate();
+                if (err != null)
+                    return ApiResponseHelper.BadRequest(err, httpContext: httpContext);
+
+                var userId = currentUser.UserId.Value;
+                var existing = await addresses.GetByUserAsync(userId, httpContext.RequestAborted);
+                if (existing.Count >= 20)
+                    return ApiResponseHelper.BadRequest("收货地址最多保存 20 条", httpContext: httpContext);
+
+                var isDefault = req.IsDefault || existing.Count == 0;
+                if (isDefault)
+                    foreach (var old in existing.Where(a => a.IsDefault))
+                        old.SetDefault(false);
+
+                var entity = OpenFindBearings.Domain.Entities.UserAddress.Create(
+                    userId, req.ReceiverName, req.Phone,
+                    req.Province, req.City, req.District, req.Detail, isDefault);
+                await addresses.AddAsync(entity, httpContext.RequestAborted);
+                await uow.SaveChangesAsync(httpContext.RequestAborted);
+
+                return ApiResponseHelper.Ok(new { id = entity.Id }, "已保存", httpContext);
+            })
+            .WithName("CreateMyAddress")
+            .WithSummary("新增收货地址");
+
+            /// <summary>编辑收货地址（仅本人）</summary>
+            group.MapPut("/addresses/{id:guid}", async (
+                Guid id,
+                [FromBody] UserAddressRequest req,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] OpenFindBearings.Domain.Repositories.IUserAddressRepository addresses,
+                [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork uow,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var err = req.Validate();
+                if (err != null)
+                    return ApiResponseHelper.BadRequest(err, httpContext: httpContext);
+
+                var entity = await addresses.GetByIdAsync(id, httpContext.RequestAborted);
+                if (entity == null || entity.UserId != currentUser.UserId.Value)
+                    return ApiResponseHelper.NotFound("收货地址不存在", httpContext);
+
+                entity.Update(req.ReceiverName, req.Phone, req.Province, req.City, req.District, req.Detail);
+
+                // 编辑时勾选默认：清空其他默认并设本条
+                if (req.IsDefault && !entity.IsDefault)
+                {
+                    var all = await addresses.GetByUserAsync(entity.UserId, httpContext.RequestAborted);
+                    foreach (var old in all.Where(a => a.IsDefault && a.Id != entity.Id))
+                        old.SetDefault(false);
+                    entity.SetDefault(true);
+                }
+
+                await addresses.UpdateAsync(entity, httpContext.RequestAborted);
+                await uow.SaveChangesAsync(httpContext.RequestAborted);
+                return ApiResponseHelper.Ok(new { id = entity.Id }, "已保存", httpContext);
+            })
+            .WithName("UpdateMyAddress")
+            .WithSummary("编辑收货地址");
+
+            /// <summary>删除收货地址：删除默认地址后自动把最新一条顺延设为默认</summary>
+            group.MapDelete("/addresses/{id:guid}", async (
+                Guid id,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] OpenFindBearings.Domain.Repositories.IUserAddressRepository addresses,
+                [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork uow,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var entity = await addresses.GetByIdAsync(id, httpContext.RequestAborted);
+                if (entity == null || entity.UserId != currentUser.UserId.Value)
+                    return ApiResponseHelper.NotFound("收货地址不存在", httpContext);
+
+                var wasDefault = entity.IsDefault;
+                await addresses.RemoveAsync(entity, httpContext.RequestAborted);
+
+                if (wasDefault)
+                {
+                    var rest = (await addresses.GetByUserAsync(entity.UserId, httpContext.RequestAborted))
+                        .Where(a => a.Id != entity.Id).ToList();
+                    if (rest.Count > 0)
+                        rest[0].SetDefault(true);
+                }
+
+                await uow.SaveChangesAsync(httpContext.RequestAborted);
+                return ApiResponseHelper.Ok(new { success = true }, "已删除", httpContext);
+            })
+            .WithName("DeleteMyAddress")
+            .WithSummary("删除收货地址");
+
+            /// <summary>设为默认地址</summary>
+            group.MapPut("/addresses/{id:guid}/default", async (
+                Guid id,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] OpenFindBearings.Domain.Repositories.IUserAddressRepository addresses,
+                [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork uow,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var entity = await addresses.GetByIdAsync(id, httpContext.RequestAborted);
+                if (entity == null || entity.UserId != currentUser.UserId.Value)
+                    return ApiResponseHelper.NotFound("收货地址不存在", httpContext);
+
+                var all = await addresses.GetByUserAsync(entity.UserId, httpContext.RequestAborted);
+                foreach (var old in all.Where(a => a.IsDefault && a.Id != entity.Id))
+                    old.SetDefault(false);
+                entity.SetDefault(true);
+
+                await uow.SaveChangesAsync(httpContext.RequestAborted);
+                return ApiResponseHelper.Ok(new { success = true }, "已设为默认", httpContext);
+            })
+            .WithName("SetDefaultMyAddress")
+            .WithSummary("设为默认地址");
+
             #endregion
 
             // ============ 1.2 轴承收藏 ============
@@ -1058,5 +1223,29 @@ namespace OpenFindBearings.Api.Endpoints
     public record SetDefaultMerchantRequest(Guid MerchantId);
 
 /// <summary>保存我的页快捷卡片请求（v1.59.33）；null 视同空列表</summary>
-public record SetMyGridKeysRequest(List<string>? Keys);
+    public record SetMyGridKeysRequest(List<string>? Keys);
+
+    /// <summary>收货地址请求体（v3.3.0）：省市区可空，收货人/电话/详细地址必填</summary>
+    public record UserAddressRequest(
+        string ReceiverName,
+        string Phone,
+        string? Province,
+        string? City,
+        string? District,
+        string Detail,
+        bool IsDefault = false)
+    {
+        /// <summary>字段校验：返回错误文案，null 表示通过</summary>
+        public string? Validate()
+        {
+            if (string.IsNullOrWhiteSpace(ReceiverName) || ReceiverName.Trim().Length > 50)
+                return "请填写收货人（50 字以内）";
+            var phone = Phone?.Trim() ?? string.Empty;
+            if (phone.Length < 5 || phone.Length > 20)
+                return "请填写正确的手机号";
+            if (string.IsNullOrWhiteSpace(Detail) || Detail.Trim().Length > 200)
+                return "请填写详细地址（200 字以内）";
+            return null;
+        }
+    }
 }

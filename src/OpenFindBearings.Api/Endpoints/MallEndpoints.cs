@@ -235,7 +235,7 @@ namespace OpenFindBearings.Api.Endpoints
                     return ApiResponseHelper.Unauthorized(httpContext: httpContext);
 
                 var result = await mallService.RedeemGiftAsync(currentUser.UserId.Value, req.ItemId,
-                    req.ReceiverName, req.ReceiverPhone, req.ReceiverAddress, req.RequestId);
+                    req.ReceiverName, req.ReceiverPhone, req.ReceiverAddress, req.RequestId, req.AddressId);
                 if (!result.Success)
                     return ApiResponseHelper.BadRequest(result.Message ?? "兑换失败", httpContext: httpContext);
 
@@ -537,7 +537,7 @@ namespace OpenFindBearings.Api.Endpoints
 
     /// <summary>实物礼品兑换请求体（收货三件套必填，v2.4.0 托管扣款）</summary>
     public record RedeemGiftRequest(Guid ItemId, string ReceiverName, string ReceiverPhone,
-        string ReceiverAddress, string? RequestId);
+        string ReceiverAddress, string? RequestId, Guid? AddressId = null);
 
     /// <summary>Admin 礼品定档请求体</summary>
     public record ApproveGiftRequest(int PointPrice);

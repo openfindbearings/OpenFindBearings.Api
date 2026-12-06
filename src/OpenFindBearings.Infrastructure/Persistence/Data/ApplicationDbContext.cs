@@ -82,6 +82,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
         public DbSet<Product> Products { get; set; }
         public DbSet<ProductOrder> ProductOrders { get; set; }
         public DbSet<UserBenefit> UserBenefits { get; set; }
+        /// <summary>买家收货地址（v3.3.0）</summary>
+        public DbSet<UserAddress> UserAddresses { get; set; }
         public DbSet<Offer> Offers { get; set; }
 
         // v2.4.0 商家经济：商家金库账户与流水

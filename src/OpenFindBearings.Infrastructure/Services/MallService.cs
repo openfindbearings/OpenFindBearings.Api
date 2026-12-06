@@ -44,6 +44,8 @@ namespace OpenFindBearings.Infrastructure.Services
         private readonly ILogger<MallService> _logger;
         // v3.0.0 货架投影：置顶生效后即时同步排序权重
         private readonly OfferProjectionService _projection;
+        // v3.3.0 收货地址簿：兑换时按 addressId 取地址快照
+        private readonly IUserAddressRepository _addresses;
 
         public MallService(
             IProductRepository items,
@@ -62,6 +64,7 @@ namespace OpenFindBearings.Infrastructure.Services
             IUnitOfWork unitOfWork,
             OpenFindBearings.Infrastructure.Persistence.Data.ApplicationDbContext context,
             OfferProjectionService projection,
+            IUserAddressRepository addresses,
             ILogger<MallService> logger)
         {
             _items = items;
@@ -80,6 +83,7 @@ namespace OpenFindBearings.Infrastructure.Services
             _unitOfWork = unitOfWork;
             _context = context;
             _projection = projection;
+            _addresses = addresses;
             _logger = logger;
         }
 
@@ -291,8 +295,20 @@ namespace OpenFindBearings.Infrastructure.Services
 
         /// <inheritdoc/>
         public async Task<RedeemResult> RedeemGiftAsync(Guid userId, Guid itemId, string receiverName,
-            string receiverPhone, string receiverAddress, string? requestId, CancellationToken cancellationToken = default)
+            string receiverPhone, string receiverAddress, string? requestId, Guid? addressId = null,
+            CancellationToken cancellationToken = default)
         {
+            // v3.3.0 地址簿：传 addressId 时以服务端地址快照为准，覆盖前端字符串
+            if (addressId.HasValue)
+            {
+                var addr = await _addresses.GetByIdAsync(addressId.Value, cancellationToken);
+                if (addr == null || addr.UserId != userId || !addr.IsActive)
+                    return new RedeemResult(false, "收货地址不存在，请重新选择", null, 0, null);
+                receiverName = addr.ReceiverName;
+                receiverPhone = addr.Phone;
+                receiverAddress = addr.FullAddress;
+            }
+
             var item = await _items.GetByIdAsync(itemId, cancellationToken);
             if (item == null || !item.IsMerchantProduct || !item.IsSellable)
                 return new RedeemResult(false, "礼品不存在或未通过审核", null, 0, null);
