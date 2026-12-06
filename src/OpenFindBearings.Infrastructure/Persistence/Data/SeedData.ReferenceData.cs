@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace OpenFindBearings.Infrastructure.Persistence.Data
 {
     /// <summary>
-    /// 参考数据种子：积分发放规则、段位档位、勋章定义、商城道具与商家集体任务。
+    /// 参考数据种子：积分发放规则、段位档位、勋章定义与商城服务权益。
     /// 改动说明：这些数据原先散落在多个迁移里（AddPointSystem、AddAchievements、AddMall、
     ///   AddMerchantTasks、AddLevelGameplay 等），迁移收缩后集中到本文件的幂等 SQL 脚本。
     ///   脚本逐条判重（WHERE NOT EXISTS / ON CONFLICT），可重复执行；不覆盖后台已调整的数值。
@@ -119,8 +119,6 @@ UPDATE "SystemConfigs" SET "Key" = 'Business.MerchantGoldTreasuryMin'
  WHERE "Key" = 'Business.GuildGoldTreasuryMin'
    AND NOT EXISTS (SELECT 1 FROM "SystemConfigs" s WHERE s."Key" = 'Business.MerchantGoldTreasuryMin');
 DELETE FROM "SystemConfigs" WHERE "Key" IN ('Business.GuildPremiumOnSaleMin', 'Business.GuildGoldOnSaleMin', 'Business.GuildGoldTreasuryMin');
-UPDATE "PointGrantRules" SET "GrantType" = 'merchant_task', "DisplayName" = '商家集体任务奖励', "Description" = '商家集体任务达标结算发放（分值按任务定义覆盖，Job 自动发放）'
- WHERE "GrantType" = 'guild_task';
 
 -- ===== rules.术语收敛 =====
 UPDATE "PointGrantRules" SET "DisplayName" = '勋章解锁奖励', "Description" = '勋章点亮一次性可花积分甜头（实际分值按勋章定义覆盖）'

@@ -171,7 +171,7 @@ namespace OpenFindBearings.Infrastructure.Services
             if (deducted == 0)
                 return new RedeemResult(false, "请勿重复提交", null, 0, null);
 
-            // 履约：建单 + 权益生效 + 扣库存，一次提交（金库支出与订单同批，天然原子）
+            // 履约：建单 + 权益生效 + 扣库存，一次提交（扣分与订单同批，天然原子）
             var order = ProductOrder.Create(userId, item, price, targetRef);
             try
             {

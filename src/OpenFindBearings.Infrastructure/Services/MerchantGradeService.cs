@@ -28,7 +28,7 @@ namespace OpenFindBearings.Infrastructure.Services
         private readonly ISourcingResponseRepository _responses;
         private readonly ISystemConfigRepository _configs;
         private readonly IUnitOfWork _unitOfWork;
-        // 升档礼入账走金库服务（吞失败纪律在金库侧）
+        // 等级重算只落档位，不产生任何记账
         private readonly ILogger<MerchantGradeService> _logger;
 
         public MerchantGradeService(
