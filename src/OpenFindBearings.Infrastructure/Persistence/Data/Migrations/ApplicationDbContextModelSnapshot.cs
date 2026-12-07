@@ -2600,6 +2600,13 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<Guid>("MerchantId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("MerchantRepliedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MerchantReply")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("ModerationMode")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");

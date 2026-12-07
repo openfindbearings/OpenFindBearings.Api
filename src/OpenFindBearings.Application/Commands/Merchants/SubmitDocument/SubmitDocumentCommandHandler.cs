@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using Microsoft.Extensions.Logging;
+using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Repositories;
 
@@ -15,15 +16,18 @@ namespace OpenFindBearings.Application.Commands.Merchants.SubmitDocument
     {
         private readonly IMerchantRepository _merchantRepository;
         private readonly IMerchantDocumentRepository _documentRepository;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<SubmitDocumentCommandHandler> _logger;
 
         public SubmitDocumentCommandHandler(
             IMerchantRepository merchantRepository,
             IMerchantDocumentRepository documentRepository,
+            INotificationService notificationService,
             ILogger<SubmitDocumentCommandHandler> logger)
         {
             _merchantRepository = merchantRepository;
             _documentRepository = documentRepository;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -57,6 +61,12 @@ namespace OpenFindBearings.Application.Commands.Merchants.SubmitDocument
 
             _logger.LogInformation("证照材料已提交待审: DocumentId={DocumentId}, MerchantId={MerchantId}",
                 document.Id, request.MerchantId);
+
+            // 新证照材料通知管理员（待审材料进入审核队列；失败不影响提交）
+            await _notificationService.SendToAdminsAsync(
+                "新证照材料待审核",
+                "商户提交了新的证照材料，请到材料审核处理。",
+                cancellationToken);
 
             return document.Id;
         }

@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
@@ -18,17 +19,20 @@ namespace OpenFindBearings.Application.Commands.Merchants.ResubmitApplication
         private readonly IMerchantRepository _merchantRepository;
         private readonly IMerchantMemberRepository _merchantMemberRepository;
         private readonly IMerchantDocumentRepository _documentRepository;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<ResubmitApplicationCommandHandler> _logger;
 
         public ResubmitApplicationCommandHandler(
             IMerchantRepository merchantRepository,
             IMerchantMemberRepository merchantMemberRepository,
             IMerchantDocumentRepository documentRepository,
+            INotificationService notificationService,
             ILogger<ResubmitApplicationCommandHandler> logger)
         {
             _merchantRepository = merchantRepository;
             _merchantMemberRepository = merchantMemberRepository;
             _documentRepository = documentRepository;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -162,6 +166,12 @@ namespace OpenFindBearings.Application.Commands.Merchants.ResubmitApplication
             if (duplicate == null || duplicate.Id == self.Id) return;
 
             throw new InvalidOperationException("该商户名称或统一社会信用代码已被其他商家占用，请修改后再提交");
+            // 重新提交申请通知管理员（重新进入审核队列；失败不影响提交）
+            await _notificationService.SendToAdminsAsync(
+                "商户重新提交入驻申请",
+                "商户更新了入驻申请材料，请到入驻审批重新审核。",
+                cancellationToken);
+
         }
     }
 }

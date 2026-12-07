@@ -215,8 +215,10 @@ SELECT gen_random_uuid(), 'founder_elder', '创站元老', '平台前 100 位注
                 WHERE NOT EXISTS (SELECT 1 FROM "AchievementDefinitions" WHERE "Key" = 'founder_elder');
 
 -- ===== mall.商品置顶卡（v3.0.0 商品域：Products，服务类商品）=====
-INSERT INTO "Products" ("Id", "Key", "Kind", "Name", "Description", "Icon", "IssuerType", "PriceMode", "PointsPrice", "DurationHours", "TargetKind", "Stock", "SoldCount", "Enabled", "SortOrder", "AuditState", "CreatedAt", "IsActive")
-SELECT gen_random_uuid(), v."Key", 2, v."Name", v."Description", v."Icon", 1, 1, v."Price", v."Hours", v."TargetKind", -1, 0, true, v."Sort", 0, now(), true
+-- 改动说明（v1.0.0）：删除 SimplifyOpenMarketplace 已移除的 Kind/IssuerType/PriceMode/AuditState 列，
+--   此前种子 SQL 仍写旧列导致每次启动种子失败、后续配置键补全被跳过
+INSERT INTO "Products" ("Id", "Key", "Name", "Description", "Icon", "PointsPrice", "DurationHours", "TargetKind", "Stock", "SoldCount", "Enabled", "SortOrder", "CreatedAt", "IsActive")
+SELECT gen_random_uuid(), v."Key", v."Name", v."Description", v."Icon", v."Price", v."Hours", v."TargetKind", -1, 0, true, v."Sort", now(), true
 FROM (VALUES
  ('pin_24h', '24小时商品置顶卡', '让一个在售商品在该型号商家列表置顶 24 小时（轴承币定价，个人账户直接支付）', 'arrow-up-circle', 120, 24, 1, 10),
  ('pin_72h', '72小时商品置顶卡', '让一个在售商品在该型号商家列表置顶 72 小时（轴承币定价，个人账户直接支付）', 'rocket', 320, 72, 1, 20),

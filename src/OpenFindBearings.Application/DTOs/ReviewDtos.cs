@@ -40,6 +40,12 @@ namespace OpenFindBearings.Application.DTOs
 
         /// <summary>创建时间</summary>
         public DateTime CreatedAt { get; set; }
+
+        /// <summary>商家回复正文（无回复为 null，公开显示）</summary>
+        public string? MerchantReply { get; set; }
+
+        /// <summary>商家回复时间（UTC）</summary>
+        public DateTime? MerchantRepliedAt { get; set; }
     }
 
     /// <summary>

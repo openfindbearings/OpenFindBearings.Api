@@ -29,6 +29,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
             builder.Property(r => r.ModerationRule).HasMaxLength(200);
             builder.Property(r => r.RejectReason).HasMaxLength(200);
             builder.Property(r => r.IsAnonymous).IsRequired().HasDefaultValue(true);
+            // 商家回复（v1.0.0 评价回复）：公开显示，可覆盖修改，最长 200 字
+            builder.Property(r => r.MerchantReply).HasMaxLength(200);
 
             // 一单一评：同一寻货单同一方向只能有一条评价
             builder.HasIndex(r => new { r.DemandId, r.Direction }).IsUnique();

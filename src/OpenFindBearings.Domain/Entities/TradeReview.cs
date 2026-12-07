@@ -53,8 +53,34 @@ namespace OpenFindBearings.Domain.Entities
         /// <summary>首次发布时间（UTC）</summary>
         public DateTime? PublishedAt { get; private set; }
 
+        /// <summary>商家回复正文（公开显示，可修改覆盖，最长 200 字）</summary>
+        public string? MerchantReply { get; private set; }
+
+        /// <summary>商家回复时间（UTC）</summary>
+        public DateTime? MerchantRepliedAt { get; private set; }
+
         /// <summary>供 EF Core 使用的无参构造</summary>
         private TradeReview() { }
+
+        /// <summary>
+        /// 商家回复评价（v1.0.0 评价回复）：仅已发布评价可回复；写入正文与 UTC 时间，重复调用按最新覆盖。
+        /// </summary>
+        /// <param name="content">回复正文（1~200 字，首尾空白裁剪）</param>
+        public void ReplyByMerchant(string content)
+        {
+            if (Status != ReviewStatus.Published)
+                throw new InvalidOperationException("仅已发布的评价可回复");
+
+            var text = (content ?? string.Empty).Trim();
+            if (text.Length == 0)
+                throw new InvalidOperationException("回复内容不能为空");
+            if (text.Length > 200)
+                throw new InvalidOperationException("回复内容最多 200 字");
+
+            MerchantReply = text;
+            MerchantRepliedAt = DateTime.UtcNow;
+            UpdateTimestamp();
+        }
 
         /// <summary>
         /// 创建评价（同时按判定结果落状态）：

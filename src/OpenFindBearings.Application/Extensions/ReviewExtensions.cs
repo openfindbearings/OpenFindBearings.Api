@@ -26,6 +26,8 @@ namespace OpenFindBearings.Application.Extensions
             ReviewerDisplayName = review.IsAnonymous ? "匿名用户" : MaskName(reviewerName),
             Status = (int)review.Status,
             PublishedAt = review.PublishedAt,
+            MerchantReply = review.MerchantReply,
+            MerchantRepliedAt = review.MerchantRepliedAt,
             CreatedAt = review.CreatedAt
         };
 
@@ -42,6 +44,8 @@ namespace OpenFindBearings.Application.Extensions
             Status = (int)review.Status,
             RejectReason = review.RejectReason,
             PublishedAt = review.PublishedAt,
+            MerchantReply = review.MerchantReply,
+            MerchantRepliedAt = review.MerchantRepliedAt,
             CreatedAt = review.CreatedAt
         };
 
@@ -62,6 +66,8 @@ namespace OpenFindBearings.Application.Extensions
             Status = (int)review.Status,
             RejectReason = review.RejectReason,
             PublishedAt = review.PublishedAt,
+            MerchantReply = review.MerchantReply,
+            MerchantRepliedAt = review.MerchantRepliedAt,
             CreatedAt = review.CreatedAt
         };
 
