@@ -577,6 +577,13 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<int?>("Occupation")
                         .HasColumnType("integer");
 
+                    b.Property<DateTime?>("PrivacyConsentedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("PrivacyPolicyVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
                     b.Property<int>("QueryCount")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("integer")
