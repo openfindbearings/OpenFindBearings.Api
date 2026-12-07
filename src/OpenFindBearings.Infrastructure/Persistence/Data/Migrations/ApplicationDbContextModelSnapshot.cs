@@ -2974,6 +2974,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     b.Property<bool>("EmailNotificationEnabled")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("HomeMode")
+                        .HasColumnType("text");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -2994,6 +2997,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
 
                     b.Property<string>("PriceRangePreference")
                         .HasColumnType("text");
+
+                    b.Property<bool?>("PushEnabled")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("SmsNotificationEnabled")
                         .HasColumnType("boolean");

@@ -160,5 +160,25 @@ namespace OpenFindBearings.Domain.Entities
                 WeChatNotificationEnabled = weChatEnabled.Value;
             UpdateTimestamp();
         }
+
+        /// <summary>首页模式（v1.0.0 应用偏好进库）：normal=普通 / simple=简洁 / smart=智能（智能仅扩展版可选）</summary>
+        public string? HomeMode { get; private set; }
+
+        /// <summary>App 消息推送订阅（v1.0.0 应用偏好进库）：null=从未设置，按默认开启处理</summary>
+        public bool? PushEnabled { get; private set; }
+
+        /// <summary>
+        /// 更新应用偏好（首页模式与推送订阅）：只写入传入的字段，null 表示不改。
+        /// </summary>
+        /// <param name="homeMode">首页模式（调用方已校验取值）</param>
+        /// <param name="pushEnabled">是否接收消息推送</param>
+        public void UpdateAppPreferences(string? homeMode, bool? pushEnabled)
+        {
+            if (!string.IsNullOrWhiteSpace(homeMode))
+                HomeMode = homeMode.Trim();
+            if (pushEnabled.HasValue)
+                PushEnabled = pushEnabled.Value;
+            UpdateTimestamp();
+        }
     }
 }
