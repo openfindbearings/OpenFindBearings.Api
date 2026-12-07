@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.35
+**版本：** v1.59.36
 **日期：** 2026-12-07
-**上一版：** v1.59.34
+**上一版：** v1.59.35
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -182,6 +182,7 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.36 | 2026-12-07 | **僵尸端点清理（删除 13 个无消费端点，无新增）**：删除 `GET /api/login-methods`、`GET /api/bearings/by-code/{partNumber}`、`GET /api/me/corrections/{id:guid}`、`PUT /api/merchant/bearings/{id:guid}/price-visibility`；删除 Admin 面 `POST /api/admin/merchants/{id:guid}/members`、`GET /api/admin/corrections/pending`、`GET /api/admin/corrections/{id:guid}`、`POST /api/admin/cache/refresh-rate-limit`、`GET/PUT /api/admin/roles/{id:guid}`、`GET /api/admin/permissions/{id:guid}`、`GET /api/admin/users/{userId:guid}/roles`、`GET /api/admin/users/{userId:guid}/permissions`。删除依据：开源与闭源前端均无调用方；`GET /api/mall/offers/{id}`（货架详情）与敏感词写端点保留（闭源管理界面消费） |
 | v1.59.35 | 2026-12-07 | **信息撮合入口划界（无新增端点）**：`GET /api/me/summary` 返回值移除 `pendingShipCount`（服务权益无物流，字段恒 0），删除 `IProductOrderRepository.CountByUserAsync` 死方法；`GET /api/mall/orders` 口径明确为「我的兑换记录」（展示于我的权益页兑换记录分栏）；`/api/mall/orders` 响应不再含物流字段（BFF 侧同步删除 `ShipStatus` / `ShipTracking` / `ShippedAt` / `ReceivedAt`） |
 | v1.59.33 | 2026-12-03 | **我的页快捷卡片自定义**：`UserPreferences` 新增可空 `MyGridKeys`（JSON 字符串数组，迁移 `AddUserPreferenceMyGridKeys`）；新增 `PUT /api/me/my-grid-keys`（最多 7 个功能键，空数组表示清空，服务端只校验格式与数量、未知 key 由前端过滤），`GET /api/me/profile` 增 `myGridKeys`（null=从未设置，前端用默认组合） |
 | v1.59.32 | 2026-12-02 | **评价系统修复批次**（端点路径不变，行为与字段收紧）：提交评价必须"谈成"（`SourcingDealOutcome.Confirmed` 且 `FeedbackAt` 非空不再够用），窗口锚点改为 `SourcingResponse.ConfirmedAt`（首次谈成，重复提交回执不续期）；L1 高危命中先写 `ReviewViolations` 再返回 400，违规累计达 `Review.ViolationScoreThreshold`（默认 3 次/`ViolationSuspendDays` 天）暂停评价能力；`Review.Enabled=false` 时评价列表/评分/待评价/我的评价统一返回空；举报处理结果新增站内信通知；`TradeReviewDto` 增 `reviewerUserId`、删无消费的 `partNumber`，公开列表实名评价下发脱敏昵称（首字 + **）；`MerchantDetailDto` 增 `pendingReviewCount`；`MobileConfigDto` 增 `reviewEnabled`/`reviewAllowAnonymous`；敏感词导入按全部词条（含停用）去重、单条保存校验级别/分类/备注长度、正则匹配超时转待审、词库加载超 5000 条截断告警；迁移 `AddReviewViolationsAndConfirmedAt`（`SourcingResponses.ConfirmedAt` + `ReviewViolations` 表 + 评价正文列放宽 2000） |：新增商家评价、举报与敏感词词库三类能力。用户侧 5 个端点（提交评价、商家评价列表、我的待评价、我提交的评价、举报评价），管理端 7 个（评价列表/处置、举报队列/处理、词库分页/新增/更新）。内容安全：高危词直接拒绝不入库、中低危转待审、`manual` 模式全审、联系方式与站外导流自动脱敏；评分只聚合已发布，不足 `Review.MinCountForAverage` 不下发平均分。`MerchantDetailDto` 增 `ratingAverage`/`ratingCount`/`topTags`，`BearingMerchantDto` 增 `ratingAverage`/`ratingCount`。新增权限点 `review.manage`、7 个 `Review.*` 配置键、迁移 `AddTradeReviews`（三表） |
@@ -287,7 +288,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | GET | `/api/bearings/search` | 搜索轴承（无条件时返回空/全量分页，不再 400） | `SearchBearings` |
 | GET | `/api/bearings/hot` | 热门轴承 | `GetHotBearings` |
 | GET | `/api/bearings/{id:guid}` | 轴承详情 | `GetBearingById` |
-| GET | `/api/bearings/by-code/{partNumber}` | 按型号查询轴承 | `GetBearingByPartNumber` |
 | GET | `/api/bearings/{id:guid}/interchanges` | 轴承替代品列表 | `GetBearingInterchanges` |
 | GET | `/api/bearings/{id:guid}/merchants` | 轴承在售商家（反向查询，支持 onlyOnSale 与分页） | `GetMerchantsByBearing` |
 | GET | `/api/brands` | 品牌列表 | `GetAllBrands` |
@@ -296,7 +296,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | GET | `/api/merchants/{id:guid}` | 商家详情 | `GetMerchantById` |
 | GET | `/api/merchants/{id:guid}/bearings` | 商家在售轴承（支持 dataSource 和 onlyOnSale 参数） | `GetMerchantBearings` |
 | POST | `/api/sms/send-code` | 发送短信验证码（Identity 项目提供） | `SendSmsCode` |
-| GET | `/api/login-methods` | 登录方式信息（返回 token 端点、注销端点、注册端点、支持的 grant 类型） | `GetLoginMethods` |
 
 > v1.14.0 说明：`POST /api/merchant/apply` 已由"预留"转为正式实现，归入第 4 章"商户入驻"端点组（需登录），不再列于公共组；公共组 14 → 13。
 
@@ -397,7 +396,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | 方法 | 路由 |
 |------|------|
 | GET | `/api/me/corrections` | 获取当前用户的纠错列表 |
-| GET | `/api/me/corrections/{id:guid}` | 获取纠错详情 |
 | POST | `/api/me/bearings/{bearingId:guid}/corrections` |
 | POST | `/api/me/merchants/{merchantId:guid}/corrections` |
 
@@ -486,7 +484,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | PUT | `/api/merchant/bearings/{id:guid}` | 可操作 | 可操作(仅自己添加的) |
 | POST | `/api/merchant/bearings/{id:guid}/onshelf` | 可操作 | 可操作 |
 | POST | `/api/merchant/bearings/{id:guid}/offshelf` | 可操作 | 可操作 |
-| PUT | `/api/merchant/bearings/{id:guid}/price-visibility` | 可操作 | 可操作 |
 | POST | `/api/merchant/bearings/batch` | 可操作 | 可操作 |
 
 ---
@@ -550,7 +547,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | PUT | `/api/admin/merchants/{id:guid}/restore` | `data.restore` |
 | DELETE | `/api/admin/merchants/{id:guid}/hard` | `data.harddelete` |
 | POST | `/api/admin/merchants/{id:guid}/approve` | `merchant.verify` |
-| POST | `/api/admin/merchants/{id:guid}/members` | `merchant.verify` |
 | POST | `/api/admin/merchants/{id:guid}/verify` | `merchant.verify` |
 | POST | `/api/admin/merchants/{id:guid}/reject` | `merchant.verify` |
 
@@ -580,8 +576,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | 方法 | 路由 | RequirePermission |
 |------|------|-------------------|
 | GET | `/api/admin/corrections` | `correction.review` |
-| GET | `/api/admin/corrections/pending` | `correction.review` |
-| GET | `/api/admin/corrections/{id:guid}` | `correction.review` |
 | POST | `/api/admin/corrections/{id:guid}/approve` | `correction.review` |
 | POST | `/api/admin/corrections/{id:guid}/reject` | `correction.review` |
 
@@ -591,18 +585,14 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 |------|------|-------------------|
 | POST | `/api/admin/users/{userId:guid}/roles` | `user.manage` |
 | DELETE | `/api/admin/users/{userId:guid}/roles/{roleName}` | `user.manage` |
-| GET | `/api/admin/users/{userId:guid}/roles` | `user.manage` |
-| GET | `/api/admin/users/{userId:guid}/permissions` | `user.manage` |
 
 ### 8.9 角色管理
 
 | 方法 | 路由 | RequirePermission |
 |------|------|-------------------|
 | GET | `/api/admin/roles` | `role.manage` |
-| GET | `/api/admin/roles/{id:guid}` | `role.manage` |
 | GET | `/api/admin/roles/all` | `role.manage` |
 | POST | `/api/admin/roles` | `role.manage` |
-| PUT | `/api/admin/roles/{id:guid}` | `role.manage` |
 | DELETE | `/api/admin/roles/{id:guid}` | `role.manage` |
 | POST | `/api/admin/roles/{id:guid}/permissions` | `role.manage` |
 | GET | `/api/admin/roles/{id:guid}/permissions` | `role.manage` |
@@ -612,7 +602,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | 方法 | 路由 | RequirePermission |
 |------|------|-------------------|
 | GET | `/api/admin/permissions` | `role.manage` |
-| GET | `/api/admin/permissions/{id:guid}` | `role.manage` |
 | POST | `/api/admin/permissions` | `role.manage` |
 | PUT | `/api/admin/permissions/{id:guid}` | `role.manage` |
 | DELETE | `/api/admin/permissions/{id:guid}` | `role.manage` |
@@ -629,7 +618,6 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 |------|------|-------------------|
 | GET | `/api/admin/config` | `system.view` |
 | PUT | `/api/admin/config/{key}` | `system.manage` |
-| POST | `/api/admin/cache/refresh-rate-limit` | `system.manage` |
 | GET | `/api/admin/config/price` | `system.view` |
 
 ### 8.13 意见反馈（v1.59.5）

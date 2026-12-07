@@ -21,7 +21,6 @@ using OpenFindBearings.Application.Commands.Users.SetDefaultMerchant;
 using OpenFindBearings.Application.Commands.Users.SetMyGridKeys;
 using OpenFindBearings.Application.Commands.Users.DeactivateUser;
 using OpenFindBearings.Application.Queries.Corrections.GetCorrectableFields;
-using OpenFindBearings.Application.Queries.Corrections.GetMyCorrectionDetail;
 using OpenFindBearings.Application.Queries.Corrections.Queries;
 using OpenFindBearings.Application.Queries.Favorites.CheckBearingFavorite;
 using OpenFindBearings.Application.Queries.Favorites.GetMyFavoriteBearings;
@@ -843,34 +842,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("GetCorrectableFields")
             .WithSummary("可纠错字段清单")
             .WithDescription("返回轴承/商家可提交纠错的字段键、中文名与当前值（与审批可应用字段一致）");
-
-            /// <summary>
-            /// 获取我的单条纠错详情
-            /// </summary>
-            group.MapGet("/corrections/{id:guid}", async (
-                Guid id,
-                [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                if (!currentUser.UserId.HasValue)
-                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
-
-                var query = new GetMyCorrectionDetailQuery
-                {
-                    CorrectionId = id,
-                    UserId = currentUser.UserId.Value
-                };
-                var result = await mediator.Send(query);
-
-                return result == null
-                    ? ApiResponseHelper.NotFound("纠错不存在", httpContext)
-                    : ApiResponseHelper.Ok(result, httpContext: httpContext);
-            })
-            .WithName("GetMyCorrectionDetail")
-            .WithSummary("获取我的纠错详情")
-            .WithDescription("查看当前用户提交的某条纠错详情");
-
             /// <summary>
             /// 提交轴承纠错
             /// </summary>

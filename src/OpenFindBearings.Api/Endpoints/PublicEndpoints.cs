@@ -2,7 +2,6 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using OpenFindBearings.Api.Extensions;
 using OpenFindBearings.Api.Helpers;
-using OpenFindBearings.Application.Queries.Bearings.GetBearingByCode;
 using OpenFindBearings.Application.Queries.Bearings.GetBearingInterchanges;
 using OpenFindBearings.Application.Queries.Bearings.GetBearingQuery;
 using OpenFindBearings.Application.Queries.Bearings.GetHotBearings;
@@ -31,36 +30,6 @@ namespace OpenFindBearings.Api.Endpoints
             var group = app.MapGroup("/api")
                 .WithTags("公共接口")
                 .AllowAnonymous();
-
-            // ============ 登录方式说明 ============
-
-            /// <summary>
-            /// 获取登录方式说明
-            /// 返回各种登录方式对应的 Token 端点参数，供前端参考
-            /// </summary>
-            group.MapGet("/login-methods", async ([FromServices] IConfiguration configuration, HttpContext httpContext) =>
-            {
-                // 改动说明（2026-11-29 修复 / 2026-11-30 清理）：只保留 Identity 真实存在的端点。
-                // forgotPassword/resetPassword/register/change-password 在认证服务并无实现（此前一直 404），
-                // 一并从说明中移除；短信端点为 /api/sms/send-code，grantType 为 sms。
-                var authority = (configuration["Authentication:Authority"] ?? "https://localhost:7201").TrimEnd('/');
-                return ApiResponseHelper.Ok(new
-                {
-                    tokenEndpoint = "/connect/token",
-                    logoutEndpoint = "/connect/logout",
-                    sendSmsEndpoint = $"{authority}/api/sms/send-code",
-                    methods = new[]
-                    {
-                        new { name = "用户名+密码", grantType = "password", parameters = new[] { "username", "password" } },
-                        new { name = "手机号+验证码", grantType = "sms", parameters = new[] { "phone", "code" } },
-                        new { name = "刷新令牌", grantType = "refresh_token", parameters = new[] { "refresh_token" } }
-                    }
-                }, httpContext: httpContext);
-            })
-            .WithName("GetLoginMethods")
-            .WithSummary("获取登录方式说明")
-            .WithDescription("返回各种登录方式对应的Token端点参数");
-
             // ============ 轴承相关接口 ============
 
             /// <summary>
@@ -182,30 +151,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("GetBearingById")
             .WithSummary("获取轴承详情")
             .WithDescription("获取轴承详细信息，包括技术参数、在售商家等");
-
-            /// <summary>
-            /// 通过型号查询轴承
-            /// 通过轴承现行代号精确查询轴承信息
-            /// </summary>
-            group.MapGet("/bearings/by-code/{partNumber}", async (
-                string partNumber,
-                IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                var query = new GetBearingByCodeQuery 
-                { 
-                    PartNumber = partNumber 
-                };
-                var result = await mediator.Send(query);
-
-                return result == null
-                    ? ApiResponseHelper.NotFound("轴承型号不存在", httpContext)
-                    : ApiResponseHelper.Ok(result, httpContext: httpContext);
-            })
-            .WithName("GetBearingByPartNumber")
-            .WithSummary("通过型号查询轴承")
-            .WithDescription("通过轴承现行代号精确查询轴承信息");
-
             /// <summary>
             /// 轴承替代品
             /// 获取当前轴承的可替代型号列表
