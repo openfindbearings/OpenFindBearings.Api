@@ -40,6 +40,13 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
                 .HasDefaultValue(false)
                 .HasColumnName("IsGuest");
 
+            // ============ 隐私合规（v1.0.0） ============
+            // 隐私政策同意留痕：版本号 + UTC 时间，PIPL 要求同意可举证
+            builder.Property(u => u.PrivacyPolicyVersion)
+                .HasMaxLength(20);
+
+            builder.Property(u => u.PrivacyConsentedAt);
+
             builder.Property(u => u.GuestSessionId)
                 .HasMaxLength(100);
 

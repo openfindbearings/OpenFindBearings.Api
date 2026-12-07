@@ -11,6 +11,11 @@ namespace OpenFindBearings.Application.DTOs
         public bool ForceUpdate { get; set; }
         public string DownloadUrl { get; set; } = string.Empty;
 
+        /// <summary>
+        /// 隐私政策版本号（合规）：客户端据此判断是否需要重新弹窗征得同意
+        /// </summary>
+        public string PrivacyPolicyVersion { get; set; } = "1.0.0";
+
         /// <summary>站点名称</summary>
         public string SiteName { get; set; } = string.Empty;
 

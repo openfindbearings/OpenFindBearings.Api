@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Commands.Merchants.ApplicationCleanup;
+using OpenFindBearings.Application.Services;
 using OpenFindBearings.Application.Exceptions;
 using OpenFindBearings.Domain.Aggregates;
 using OpenFindBearings.Domain.Entities;
@@ -22,6 +23,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
         // 改动说明（v2.16.0）：接管重置需清商品关联与待确认邀请，注入两仓储
         private readonly IMerchantBearingRepository _merchantBearingRepository;
         private readonly IStaffInvitationRepository _invitationRepository;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<ApplyMerchantCommandHandler> _logger;
 
         public ApplyMerchantCommandHandler(
@@ -30,6 +32,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
             IMerchantDocumentRepository documentRepository,
             IMerchantBearingRepository merchantBearingRepository,
             IStaffInvitationRepository invitationRepository,
+            INotificationService notificationService,
             ILogger<ApplyMerchantCommandHandler> logger)
         {
             _merchantRepository = merchantRepository;
@@ -37,6 +40,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
             _documentRepository = documentRepository;
             _merchantBearingRepository = merchantBearingRepository;
             _invitationRepository = invitationRepository;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -93,6 +97,12 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
                     new MerchantDocument(merchant.Id, doc.Type, doc.FileUrl.Trim(), request.ApplicantUserId),
                     cancellationToken);
             }
+
+            // 新入驻申请通知管理员（运营及时进入审核队列；发送失败不影响申请本身）
+            await _notificationService.SendToAdminsAsync(
+                "新商户入驻申请",
+                $"商户「{merchant.Name}」提交了入驻申请，请到入驻审批处理。",
+                cancellationToken);
 
             return merchant.Id;
         }

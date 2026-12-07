@@ -16,18 +16,21 @@ namespace OpenFindBearings.Application.Commands.Reviews.ReportReview
         private readonly ITradeReviewRepository _reviewRepository;
         private readonly IReviewReportRepository _reportRepository;
         private readonly ReviewSettings _settings;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<ReportReviewCommandHandler> _logger;
 
-        /// <summary>注入评价、举报仓储与参数读取器</summary>
+        /// <summary>注入评价、举报仓储、参数读取器与通知服务</summary>
         public ReportReviewCommandHandler(
             ITradeReviewRepository reviewRepository,
             IReviewReportRepository reportRepository,
             ReviewSettings settings,
+            INotificationService notificationService,
             ILogger<ReportReviewCommandHandler> logger)
         {
             _reviewRepository = reviewRepository;
             _reportRepository = reportRepository;
             _settings = settings;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -72,6 +75,12 @@ namespace OpenFindBearings.Application.Commands.Reviews.ReportReview
                 await _reviewRepository.UpdateAsync(review, cancellationToken);
                 _logger.LogWarning("评价因举报达阈值转待审: ReviewId={ReviewId} Count={Count}", review.Id, pendingCount);
             }
+
+            // 新举报通知管理员（运营及时处置；失败不阻断举报本身）
+            await _notificationService.SendToAdminsAsync(
+                "评价被举报",
+                $"商家 {review.MerchantId} 的评价（{review.Rating} 星）收到新举报，请到评价管理处理。",
+                cancellationToken);
         }
     }
 }

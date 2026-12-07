@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -5,6 +6,7 @@ using OpenFindBearings.Application.Services;
 using OpenFindBearings.Application.Shared.Interfaces;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Repositories;
+using OpenFindBearings.Infrastructure.Persistence.Data;
 
 namespace OpenFindBearings.Infrastructure.Services
 {
@@ -45,10 +47,38 @@ namespace OpenFindBearings.Infrastructure.Services
 
         public async Task SendToAdminsAsync(string title, string message, CancellationToken cancellationToken = default)
         {
-            // TODO: 实现发送给管理员的通知
-            // 可以是邮件、短信、站内信、钉钉等
-            _logger.LogInformation("发送给管理员通知: {Title} - {Message}", title, message);
-            await Task.CompletedTask;
+            // 实现（v1.0.0）：后台管理员站点内信落库。
+            // 目标为 Admin / SuperAdmin 角色用户（API 侧 User.Id）；独立 scope 避免把调用方上下文的待提交实体一并 flush。
+            try
+            {
+                using var scope = _scopeFactory.CreateScope();
+                var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+
+                var adminIds = await db.Set<UserRole>()
+                    .Where(ur => ur.Role != null && (ur.Role.Name == "Admin" || ur.Role.Name == "SuperAdmin"))
+                    .Select(ur => ur.UserId)
+                    .Distinct()
+                    .ToListAsync(cancellationToken);
+
+                if (adminIds.Count == 0)
+                {
+                    _logger.LogWarning("管理员通知未发送：未找到 Admin/SuperAdmin 角色用户。Title={Title}", title);
+                    return;
+                }
+
+                var notifications = adminIds
+                    .Select(adminId => new Notification(adminId, Notification.TypeSystem, title, message))
+                    .ToList();
+                db.Set<Notification>().AddRange(notifications);
+                await db.SaveChangesAsync(cancellationToken);
+
+                _logger.LogInformation("管理员通知已发送: {Title} -> {Count} 人", title, adminIds.Count);
+            }
+            catch (Exception ex)
+            {
+                // 通知失败只记录，不影响业务链路
+                _logger.LogWarning(ex, "管理员通知发送失败: {Title}", title);
+            }
         }
 
         public async Task SendToUserAsync(Guid userId, string title, string message, CancellationToken cancellationToken = default)

@@ -147,6 +147,16 @@ namespace OpenFindBearings.Domain.Aggregates
     /// </summary>
     public bool IsAnonymized { get; private set; }
 
+    /// <summary>
+    /// 已同意的隐私政策版本（合规留痕）：null=从未同意
+    /// </summary>
+    public string? PrivacyPolicyVersion { get; private set; }
+
+    /// <summary>
+    /// 隐私政策同意时间（UTC，合规留痕：PIPL 要求同意可举证、可撤回）
+    /// </summary>
+    public DateTime? PrivacyConsentedAt { get; private set; }
+
         // 改动说明：移除废弃的 MerchantId 单值列 + Merchant 导航属性（"一人一商户"旧模型）；
         //   "谁属于哪个商户、什么角色"的唯一事实源已是 MerchantMember 成员表
 
@@ -349,6 +359,16 @@ namespace OpenFindBearings.Domain.Aggregates
             if (EquippedTitle == trimmed)
                 return;
             EquippedTitle = trimmed;
+            UpdateTimestamp();
+        }
+
+        /// <summary>
+        /// 记录隐私政策同意（合规留痕）：写入版本号与 UTC 时间，重复同意按最新覆盖
+        /// </summary>
+        public void ConsentPrivacy(string policyVersion)
+        {
+            PrivacyPolicyVersion = policyVersion;
+            PrivacyConsentedAt = DateTime.UtcNow;
             UpdateTimestamp();
         }
 

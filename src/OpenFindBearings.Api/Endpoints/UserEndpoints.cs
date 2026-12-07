@@ -1,4 +1,6 @@
 using MediatR;
+using OpenFindBearings.Application.Shared.Interfaces;
+using OpenFindBearings.Domain.Repositories;
 using OpenFindBearings.Application.Commands.UserData;
 using Microsoft.AspNetCore.Mvc;
 using OpenFindBearings.Api.Helpers;
@@ -232,6 +234,71 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("SetMyGridKeys")
             .WithSummary("保存我的页快捷卡片")
             .WithDescription("最多 7 个功能键，空列表表示清空；未知功能键由前端过滤，服务端只校验格式与数量");
+            #endregion
+
+            #region 隐私同意（v1.0.0 合规留痕）
+            /// <summary>
+            /// 查询隐私同意状态：当前政策版本、已同意版本与时间；needsConsent=true 表示需要重新弹窗
+            /// </summary>
+            group.MapGet("/privacy-consent", async (
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] IUserRepository users,
+                [FromServices] ISystemConfigRepository systemConfigs,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var policyVersion = await systemConfigs.GetValueAsync("Privacy.PolicyVersion", "1.0.0",
+                    httpContext.RequestAborted);
+                var user = await users.GetByIdAsync(currentUser.UserId.Value, httpContext.RequestAborted);
+
+                return ApiResponseHelper.Ok(new
+                {
+                    policyVersion,
+                    consentedVersion = user?.PrivacyPolicyVersion,
+                    consentedAt = user?.PrivacyConsentedAt,
+                    needsConsent = user?.PrivacyPolicyVersion != policyVersion
+                }, httpContext: httpContext);
+            })
+            .WithName("GetPrivacyConsent")
+            .WithSummary("查询隐私同意状态")
+            .WithDescription("返回当前政策版本、已同意版本与时间；needsConsent=true 表示需要重新征得同意");
+
+            /// <summary>
+            /// 记录隐私政策同意（PIPL 留痕）：写入版本号与 UTC 时间，重复同意按最新覆盖
+            /// </summary>
+            group.MapPost("/privacy-consent", async (
+                PrivacyConsentRequest request,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] IUserRepository users,
+                [FromServices] IUnitOfWork unitOfWork,
+                [FromServices] ISystemConfigRepository systemConfigs,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var user = await users.GetByIdAsync(currentUser.UserId.Value, httpContext.RequestAborted);
+                if (user == null)
+                    return ApiResponseHelper.NotFound("用户不存在", httpContext);
+
+                // 版本号以服务端当前配置为准，客户端上报仅作参考，避免伪造历史版本
+                var policyVersion = await systemConfigs.GetValueAsync("Privacy.PolicyVersion", "1.0.0",
+                    httpContext.RequestAborted);
+                user.ConsentPrivacy(policyVersion);
+                await users.UpdateAsync(user, httpContext.RequestAborted);
+                await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+
+                return ApiResponseHelper.Ok(new
+                {
+                    policyVersion,
+                    consentedAt = user.PrivacyConsentedAt
+                }, httpContext: httpContext);
+            })
+            .WithName("ConsentPrivacy")
+            .WithSummary("记录隐私政策同意")
+            .WithDescription("写入用户已同意的政策版本与 UTC 时间；版本号以服务端配置 Privacy.PolicyVersion 为准");
             #endregion
 
             #region 我的权益
@@ -1028,4 +1095,9 @@ namespace OpenFindBearings.Api.Endpoints
 
 /// <summary>保存我的页快捷卡片请求（v1.59.33）；null 视同空列表</summary>
     public record SetMyGridKeysRequest(List<string>? Keys);
+
+/// <summary>
+/// 隐私同意请求：PolicyVersion 仅作参考，服务端以 Privacy.PolicyVersion 配置为准
+/// </summary>
+public record PrivacyConsentRequest(string? PolicyVersion);
 }

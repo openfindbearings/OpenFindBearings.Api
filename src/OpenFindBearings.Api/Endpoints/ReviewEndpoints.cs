@@ -9,6 +9,7 @@ using OpenFindBearings.Application.Commands.Reviews.ReportReview;
 using OpenFindBearings.Application.Commands.Reviews.ImportSensitiveWords;
 using OpenFindBearings.Application.Commands.Reviews.SaveSensitiveWord;
 using OpenFindBearings.Application.Commands.Reviews.SubmitReview;
+using OpenFindBearings.Application.Commands.Reviews.ReplyReview;
 using OpenFindBearings.Application.Queries.Reviews.GetAdminReviews;
 using OpenFindBearings.Application.Queries.Reviews.GetMerchantReviews;
 using OpenFindBearings.Application.Queries.Reviews.GetMyPendingReviews;
@@ -129,6 +130,37 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("ReportReview")
             .WithSummary("举报评价")
             .WithDescription("同一用户对同一评价只能举报一次；达阈值自动转待审");
+
+            // 商家端：回复本商户收到的评价（v1.0.0 评价回复）
+            group.MapPost("/merchant/reviews/{id:guid}/reply", async (
+                Guid id,
+                [FromBody] ReplyReviewRequest request,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] IMediator mediator,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+                if (!currentUser.CurrentMerchantId.HasValue)
+                    return ApiResponseHelper.BadRequest("请先切换到商户身份", httpContext: httpContext);
+
+                try
+                {
+                    var result = await mediator.Send(new ReplyReviewCommand(
+                        id,
+                        currentUser.UserId.Value,
+                        currentUser.CurrentMerchantId.Value,
+                        request.Content ?? string.Empty));
+                    return ApiResponseHelper.Ok(result, httpContext: httpContext);
+                }
+                catch (InvalidOperationException ex)
+                {
+                    return ApiResponseHelper.BadRequest(ex.Message, httpContext: httpContext);
+                }
+            })
+            .WithName("ReplyReview")
+            .WithSummary("商家回复评价")
+            .WithDescription("仅评价所属商户的在职成员可回复；回复公开显示，可覆盖修改以最后一次为准");
 
             // 管理端：评价审核、举报处理、词库维护
             var admin = app.MapGroup("/api/admin").RequireAuthorization();
@@ -292,4 +324,7 @@ namespace OpenFindBearings.Api.Endpoints
 
     /// <summary>敏感词批量导入请求体</summary>
     public record ImportSensitiveWordsRequest(List<OpenFindBearings.Application.Commands.Reviews.ImportSensitiveWords.SensitiveWordInput>? Items);
+
+    /// <summary>商家回复评价请求体</summary>
+    public record ReplyReviewRequest(string? Content);
 }

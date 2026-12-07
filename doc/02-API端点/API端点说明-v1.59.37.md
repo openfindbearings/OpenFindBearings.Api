@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.36
+**版本：** v1.59.37
 **日期：** 2026-12-07
-**上一版：** v1.59.35
+**上一版：** v1.59.36
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -182,6 +182,7 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.37 | 2026-12-07 | **隐私同意留痕（+2 端点，合规）**：`Users` 新增 `PrivacyPolicyVersion`（varchar 20）与 `PrivacyConsentedAt`（timestamptz），迁移 `AddUserPrivacyConsent`；新增 `GET /api/me/privacy-consent`（返回当前政策版本、已同意版本与时间、needsConsent）与 `POST /api/me/privacy-consent`（写入同意版本与 UTC 时间，版本以服务端 `Privacy.PolicyVersion` 配置为准）；`GET /api/mobile/config` 增 `privacyPolicyVersion` 字段；配置键 `Privacy.PolicyVersion=1.0.0`；顺带删除无消费的 `RateLimit.Premium.RequestsPerMinute` 种子键 |
 | v1.59.36 | 2026-12-07 | **僵尸端点清理（删除 13 个无消费端点，无新增）**：删除 `GET /api/login-methods`、`GET /api/bearings/by-code/{partNumber}`、`GET /api/me/corrections/{id:guid}`、`PUT /api/merchant/bearings/{id:guid}/price-visibility`；删除 Admin 面 `POST /api/admin/merchants/{id:guid}/members`、`GET /api/admin/corrections/pending`、`GET /api/admin/corrections/{id:guid}`、`POST /api/admin/cache/refresh-rate-limit`、`GET/PUT /api/admin/roles/{id:guid}`、`GET /api/admin/permissions/{id:guid}`、`GET /api/admin/users/{userId:guid}/roles`、`GET /api/admin/users/{userId:guid}/permissions`。删除依据：开源与闭源前端均无调用方；`GET /api/mall/offers/{id}`（货架详情）与敏感词写端点保留（闭源管理界面消费） |
 | v1.59.35 | 2026-12-07 | **信息撮合入口划界（无新增端点）**：`GET /api/me/summary` 返回值移除 `pendingShipCount`（服务权益无物流，字段恒 0），删除 `IProductOrderRepository.CountByUserAsync` 死方法；`GET /api/mall/orders` 口径明确为「我的兑换记录」（展示于我的权益页兑换记录分栏）；`/api/mall/orders` 响应不再含物流字段（BFF 侧同步删除 `ShipStatus` / `ShipTracking` / `ShippedAt` / `ReceivedAt`） |
 | v1.59.33 | 2026-12-03 | **我的页快捷卡片自定义**：`UserPreferences` 新增可空 `MyGridKeys`（JSON 字符串数组，迁移 `AddUserPreferenceMyGridKeys`）；新增 `PUT /api/me/my-grid-keys`（最多 7 个功能键，空数组表示清空，服务端只校验格式与数量、未知 key 由前端过滤），`GET /api/me/profile` 增 `myGridKeys`（null=从未设置，前端用默认组合） |
@@ -360,6 +361,8 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | GET | `/api/me/roles` | 获取当前用户角色列表 |
 | GET | `/api/me/permissions` | 获取当前用户权限键列表 |
 | GET | `/api/me/summary` | 我的页角标汇总 `{ benefitCount }`（生效中权益数；v1.59.35 移除待发货订单数） |
+| GET | `/api/me/privacy-consent` | 隐私同意状态 `{ policyVersion, consentedVersion, consentedAt, needsConsent }`（v1.59.37） |
+| POST | `/api/me/privacy-consent` | 记录隐私同意（版本号以 `Privacy.PolicyVersion` 配置为准，写入 UTC 时间） |
 
 ### 5.1 收藏夹
 

@@ -31,9 +31,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
             // 限流与可信度阈值
             ("RateLimit.Guest.RequestsPerMinute", "30", "System", "游客每分钟请求数", "int", true),
             ("RateLimit.User.RequestsPerMinute", "60", "System", "用户每分钟请求数", "int", true),
-            ("RateLimit.Premium.RequestsPerMinute", "120", "System", "付费用户每分钟请求数", "int", true),
             ("Reliability.AutoSyncThreshold", "85", "System", "自动同步阈值（可信度达到此值直接入库）", "int", false),
             ("Reliability.ReviewThreshold", "60", "System", "人工审核阈值（可信度达到此值进入待审核）", "int", false),
+  ("Privacy.PolicyVersion", "1.0.0", "System", "隐私政策版本号（政策变更时递增，客户端据此重新征得同意）", "string", false),
             ("Reliability.DefaultSourceScore", "80", "System", "来源默认基础分", "int", false),
 
             // 移动端版本更新，供 /api/mobile/version/check 消费
