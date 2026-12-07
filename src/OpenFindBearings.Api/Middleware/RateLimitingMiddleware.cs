@@ -78,13 +78,6 @@ namespace OpenFindBearings.Api.Middleware
                 return;
             }
 
-            // 同步接口白名单（机器间通信，不受用户级限流影响）
-            if (path?.StartsWith("/api/sync/") == true)
-            {
-                await _next(context);
-                return;
-            }
-
             // 内部服务间调用豁免：API 无公网 ingress，App 流量全部经 BFF 单一 Pod IP 转发，
             // 按来源 IP 的 guest 限流会误伤聚合流量（正常浏览即触发 429）。携带合法内部令牌的
             // 请求跳过用户级限流，边缘限流交由 nginx/BFF 承担；令牌支持多值集合，见 InternalTokenValidator。
