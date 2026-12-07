@@ -47,9 +47,6 @@ namespace OpenFindBearings.Domain.Repositories
         /// <summary>我的订单分页（时间倒序）</summary>
         Task<(List<ProductOrder> Items, int Total)> GetByUserPagedAsync(Guid userId, int page, int pageSize, CancellationToken cancellationToken = default);
 
-        /// <summary>我的订单计数（我的页角标）</summary>
-        Task<int> CountByUserAsync(Guid userId, CancellationToken cancellationToken = default);
-
         /// <summary>按 ID 取（平台退款处理）</summary>
         Task<ProductOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 

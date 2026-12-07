@@ -284,12 +284,11 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("已购权益卡（置顶卡等），1=生效中 / 3=已过期，到期按 EndAt 惰性判定");
 
             /// <summary>
-            /// 我的页角标汇总（v3.2.1）：生效中权益数 + 待发货订单数。
+            /// 我的页角标汇总（v3.3.0）：生效中权益数。
             /// </summary>
             group.MapGet("/summary", async (
                 [FromServices] ICurrentUserService currentUser,
                 [FromServices] OpenFindBearings.Domain.Repositories.IUserBenefitRepository benefits,
-                [FromServices] OpenFindBearings.Domain.Repositories.IProductOrderRepository orders,
                 HttpContext httpContext) =>
             {
                 if (!currentUser.UserId.HasValue)
@@ -298,13 +297,12 @@ namespace OpenFindBearings.Api.Endpoints
                 var userId = currentUser.UserId.Value;
                 var (_, benefitCount) = await benefits.GetByUserPagedAsync(
                     userId, 1, 1, 1, httpContext.RequestAborted);
-                var pendingShipCount = await orders.CountByUserAsync(userId, httpContext.RequestAborted);
 
-                return ApiResponseHelper.Ok(new { benefitCount, pendingShipCount }, httpContext: httpContext);
+                return ApiResponseHelper.Ok(new { benefitCount }, httpContext: httpContext);
             })
             .WithName("GetMySummary")
             .WithSummary("我的页角标汇总")
-            .WithDescription("benefitCount=生效中权益数，pendingShipCount=待发货订单数");
+            .WithDescription("benefitCount=生效中权益数");
             #endregion
 
 

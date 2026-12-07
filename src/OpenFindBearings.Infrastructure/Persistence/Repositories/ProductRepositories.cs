@@ -122,13 +122,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         }
 
         /// <inheritdoc/>
-        public Task<int> CountByUserAsync(Guid userId, CancellationToken cancellationToken = default)
-        {
-            return _context.Set<ProductOrder>()
-                .CountAsync(o => o.UserId == userId && o.IsActive, cancellationToken);
-        }
-
-        /// <inheritdoc/>
         public Task<ProductOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
         {
             return _context.Set<ProductOrder>().FirstOrDefaultAsync(o => o.Id == id, cancellationToken);
