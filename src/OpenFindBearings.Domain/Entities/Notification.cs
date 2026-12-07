@@ -37,11 +37,8 @@ namespace OpenFindBearings.Domain.Entities
         public const string TypeSourcing = "sourcing";
         // 改动说明（v2.13.2 常量收敛）：礼品订单四类通知原以裸字符串写在 MallService/MallAutoConfirmJob
         /// <summary>礼品已发货通知（发给买家）</summary>
-        public const string TypeGiftShipped = "gift_shipped";
         /// <summary>礼品订单退款通知（发给买家）</summary>
-        public const string TypeGiftRefunded = "gift_refunded";
         /// <summary>新礼品订单通知（发给商家管理员）</summary>
-        public const string TypeGiftOrder = "gift_order";
         /// <summary>礼品订单自动确认结算通知（发给商家管理员）</summary>
         // 改动说明（v1.0.1 评价系统）：举报处理结果通知举报人
         public const string TypeReviewReportHandled = "review_report_handled";

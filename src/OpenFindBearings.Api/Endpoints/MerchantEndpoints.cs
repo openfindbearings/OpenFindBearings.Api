@@ -9,7 +9,6 @@ using OpenFindBearings.Application.Commands.MerchantBearings.ManageImages;
 using OpenFindBearings.Application.Commands.MerchantBearings.PutOnShelf;
 using OpenFindBearings.Application.Commands.MerchantBearings.RemoveMerchantBearing;
 using OpenFindBearings.Application.Commands.MerchantBearings.Restock;
-using OpenFindBearings.Application.Commands.MerchantBearings.SetPriceVisibility;
 using OpenFindBearings.Application.Commands.MerchantBearings.TakeOffShelf;
 using OpenFindBearings.Application.Commands.MerchantBearings.UpdateMerchantBearing;
 using OpenFindBearings.Application.Commands.Merchants.ActivateMerchantMember;
@@ -809,29 +808,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("ReorderMerchantBearingImages")
             .WithSummary("调整商品实拍图顺序")
             .WithDescription("调整当前商家商品实拍图顺序，首项即首图（已上架商品改序需重新审核）");
-
-            /// <summary>
-            /// 设置价格可见性
-            /// </summary>
-            group.MapPut("/bearings/{id:guid}/price-visibility", async (
-                Guid id,
-                SetPriceVisibilityCommand command,
-                [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                if (!currentUser.UserId.HasValue)
-                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
-
-                var updateCommand = command with { MerchantBearingId = id, UserId = currentUser.UserId.Value };
-                await mediator.Send(updateCommand);
-
-                return ApiResponseHelper.Ok("价格可见性设置成功", httpContext);
-            })
-            .WithName("SetPriceVisibility")
-            .WithSummary("设置价格可见性")
-            .WithDescription("设置产品价格的可见性（Public/LoginRequired）");
-
             /// <summary>
             /// 上架轴承
             /// </summary>

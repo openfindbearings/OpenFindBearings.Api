@@ -7,7 +7,6 @@ using OpenFindBearings.Api.Middleware;
 using OpenFindBearings.Api.Services;
 using OpenFindBearings.Application.Commands.Admin.ApproveDocument;
 using OpenFindBearings.Application.Commands.Admin.RejectDocument;
-using OpenFindBearings.Application.Commands.Merchants.AssignMerchantMember;
 // 改动说明（v2.18.0 卡级重构）：管理侧人工调级命令
 using OpenFindBearings.Application.Commands.Merchants.AdjustMerchantGrade;
 using OpenFindBearings.Domain.Entities;
@@ -48,7 +47,6 @@ using OpenFindBearings.Application.Commands.Roles.AssignRoleToUser;
 using OpenFindBearings.Application.Commands.Roles.Commands;
 using OpenFindBearings.Application.Commands.Roles.DeleteRole;
 using OpenFindBearings.Application.Commands.Roles.RemoveRoleFromUser;
-using OpenFindBearings.Application.Commands.Roles.UpdateRole;
 using OpenFindBearings.Application.Commands.SystemConfig.UpdateSystemConfig;
 using OpenFindBearings.Application.Queries.Admin.GetAuditLogs;
 // 改动说明（v2.21.0 型号线索）：管理端线索列表与忽略/恢复
@@ -62,16 +60,12 @@ using OpenFindBearings.Application.Queries.Admin.GetMerchantDocuments;
 using OpenFindBearings.Application.Queries.BearingTypes.GetAllBearingTypes;
 using OpenFindBearings.Application.Queries.Bearings.SearchBearings;
 using OpenFindBearings.Application.Queries.Brands.GetAllBrands;
-using OpenFindBearings.Application.Queries.Corrections.GetCorrectionDetail;
 using OpenFindBearings.Application.Queries.Corrections.GetCorrections;
-using OpenFindBearings.Application.Queries.Corrections.GetPendingCorrections;
 using OpenFindBearings.Application.Queries.Merchants.GetMerchant;
 using OpenFindBearings.Application.Queries.Merchants.SearchMerchants;
-using OpenFindBearings.Application.Queries.Permissions.GetPermission;
 using OpenFindBearings.Application.Queries.Permissions.GetPermissions;
 using OpenFindBearings.Application.Queries.Queries;
 using OpenFindBearings.Application.Queries.Roles.GetAllRoles;
-using OpenFindBearings.Application.Queries.Roles.GetRoleDetail;
 using OpenFindBearings.Application.Queries.Roles.GetRoles;
 using OpenFindBearings.Application.Queries.SystemConfig.GetSystemConfigs;
 using OpenFindBearings.Application.Services;
@@ -872,24 +866,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("审核通过入驻申请，商户由待审核转为生效状态")
             .RequirePermission("merchant.verify");
 
-            /// <summary>
-            /// 平台指定商户成员（G4 兜底：商户无在职管理员等异常时平台救援）
-            /// 已存在成员行则恢复/改角色，否则新建；复用 merchant.verify 权限（平台审核组）
-            /// </summary>
-            group.MapPost("/merchants/{id:guid}/members", async (
-                Guid id,
-                AddPlatformMemberRequest request,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                var command = new AssignMerchantMemberCommand(id, request.UserId, request.Role ?? MerchantMember.RoleMerchantAdmin);
-                var memberId = await mediator.Send(command);
-                return ApiResponseHelper.Ok(new { memberId, message = "平台成员操作完成" }, httpContext: httpContext);
-            })
-            .WithName("AssignMerchantMemberByPlatform")
-            .WithSummary("平台指定商户成员")
-            .WithDescription("平台在商户无管理员等异常场景下直接指定/恢复成员（兜底通道）")
-            .RequirePermission("merchant.verify");
 
             /// <summary>
             /// 认证商家
@@ -998,33 +974,6 @@ namespace OpenFindBearings.Api.Endpoints
 
             // ============ 4.4 纠错审核 ============
 
-            /// <summary>
-            /// 待审核纠错
-            /// </summary>
-            group.MapGet("/corrections/pending", async (
-                [FromServices] IMediator mediator,
-                HttpContext httpContext,
-                [FromQuery] int page = 1,
-                [FromQuery] int pageSize = 20) =>
-            {
-                var query = new GetPendingCorrectionsQuery
-                {
-                    Page = page,
-                    PageSize = pageSize
-                };
-                var result = await mediator.Send(query);
-                return ApiResponseHelper.Paged(
-                    result.Items.ToList(),
-                    result.TotalCount,
-                    result.Page,
-                    result.PageSize,
-                    httpContext
-                );
-            })
-            .WithName("GetPendingCorrections")
-            .WithSummary("获取待审核纠错")
-            .WithDescription("获取所有待审核纠错")
-            .RequirePermission("correction.review");
 
             /// <summary>
             /// 审核通过纠错
@@ -1112,27 +1061,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("分页查看所有纠错记录")
             .RequirePermission("correction.review");
 
-            /// <summary>
-            /// 获取单个纠错详情
-            /// </summary>
-            group.MapGet("/corrections/{id:guid}", async (
-                Guid id,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                var query = new GetCorrectionDetailQuery
-                {
-                    Id = id
-                };
-                var result = await mediator.Send(query);
-                return result == null
-                    ? ApiResponseHelper.NotFound("纠错不存在", httpContext)
-                    : ApiResponseHelper.Ok(result, httpContext: httpContext);
-            })
-            .WithName("GetCorrectionDetail")
-            .WithSummary("获取纠错详情")
-            .WithDescription("获取单个纠错的详细信息")
-            .RequirePermission("correction.review");
 
             // ============ 4.5 品牌/类型管理 ============
 
@@ -1404,30 +1332,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("更新指定配置")
             .RequirePermission("system.manage");
 
-            /// <summary>
-            /// 刷新限流配置缓存
-            /// </summary>
-            group.MapPost("/cache/refresh-rate-limit", async (
-                [FromServices] ISystemConfigRepository configRepo,
-                HttpContext httpContext) =>
-            {
-                // 刷新中间件缓存
-                RateLimitingMiddleware.RefreshCache();
-
-                // 可选：同时从数据库读取最新配置验证
-                var guestLimit = await configRepo.GetValueAsync("RateLimit.Guest.RequestsPerMinute", 30);
-                var userLimit = await configRepo.GetValueAsync("RateLimit.User.RequestsPerMinute", 60);
-
-                return ApiResponseHelper.Ok(new
-                {
-                    message = "限流配置缓存已刷新",
-                    newConfig = new { guestLimit, userLimit }
-                }, httpContext: httpContext);
-            })
-            .WithName("RefreshRateLimitCache")
-            .WithSummary("刷新限流配置缓存")
-            .WithDescription("修改限流配置后调用此接口，使配置立即生效")
-            .RequirePermission("system.manage");
 
             /// <summary>
             /// 获取价格配置
@@ -1554,24 +1458,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("分页获取所有角色列表")
             .RequirePermission("role.manage");
 
-            /// <summary>
-            /// 获取角色详情
-            /// </summary>
-            group.MapGet("/roles/{id:guid}", async (
-                Guid id,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                var query = new GetRoleDetailQuery(id);
-                var result = await mediator.Send(query);
-                return result == null
-                    ? ApiResponseHelper.NotFound("角色不存在", httpContext)
-                    : ApiResponseHelper.Ok(result, httpContext: httpContext);
-            })
-            .WithName("GetRoleDetail")
-            .WithSummary("获取角色详情")
-            .WithDescription("获取角色详细信息，包括拥有的权限")
-            .RequirePermission("role.manage");
 
             /// <summary>
             /// 获取角色列表（全部，用于下拉框）
@@ -1605,23 +1491,6 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("创建新角色")
             .RequirePermission("role.manage");
 
-            /// <summary>
-            /// 更新角色
-            /// </summary>
-            group.MapPut("/roles/{id:guid}", async (
-                Guid id,
-                UpdateRoleCommand command,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                command = command with { Id = id };
-                await mediator.Send(command);
-                return ApiResponseHelper.Ok("角色更新成功", httpContext);
-            })
-            .WithName("UpdateRole")
-            .WithSummary("更新角色")
-            .WithDescription("更新角色信息")
-            .RequirePermission("role.manage");
 
             /// <summary>
             /// 删除角色
@@ -1701,66 +1570,8 @@ namespace OpenFindBearings.Api.Endpoints
             .WithDescription("分页获取所有权限列表")
             .RequirePermission("role.manage");
 
-            /// <summary>
-            /// 获取权限详情
-            /// </summary>
-            group.MapGet("/permissions/{id:guid}", async (
-                Guid id,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                var query = new GetPermissionQuery(id);
-                var result = await mediator.Send(query);
-                return result == null
-                    ? ApiResponseHelper.NotFound("权限不存在", httpContext)
-                    : ApiResponseHelper.Ok(result, httpContext: httpContext);
-            })
-            .WithName("GetPermissionDetail")
-            .WithSummary("获取权限详情")
-            .WithDescription("获取权限详细信息")
-            .RequirePermission("role.manage");
 
-            /// <summary>
-            /// 获取用户的角色列表
-            /// </summary>
-            group.MapGet("/users/{userId:guid}/roles", async (
-                Guid userId,
-                [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                if (!currentUser.UserId.HasValue)
-                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
 
-                var query = new GetUserRolesQuery { UserId = userId };
-                var result = await mediator.Send(query);
-                return ApiResponseHelper.Ok(result, httpContext: httpContext);
-            })
-            .WithName("AdminGetUserRoles")
-            .WithSummary("获取用户角色")
-            .WithDescription("获取用户的角色列表")
-            .RequirePermission("user.assign");
-
-            /// <summary>
-            /// 获取用户的权限列表
-            /// </summary>
-            group.MapGet("/users/{userId:guid}/permissions", async (
-                Guid userId,
-                [FromServices] ICurrentUserService currentUser,
-                [FromServices] IMediator mediator,
-                HttpContext httpContext) =>
-            {
-                if (!currentUser.UserId.HasValue)
-                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
-
-                var query = new GetUserPermissionsQuery { UserId = userId };
-                var result = await mediator.Send(query);
-                return ApiResponseHelper.Ok(result, httpContext: httpContext);
-            })
-            .WithName("AdminGetUserPermissions")
-            .WithSummary("获取用户权限")
-            .WithDescription("获取用户的权限列表")
-            .RequirePermission("user.assign");
 
             /// <summary>
             /// 按认证主体（Identity sub）获取平台角色（v1.31.0）
