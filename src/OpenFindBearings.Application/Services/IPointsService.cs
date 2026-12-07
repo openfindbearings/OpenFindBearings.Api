@@ -52,8 +52,8 @@ namespace OpenFindBearings.Application.Services
             string? remark = null, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// 退款（v2.3.0 商城虚拟权益）：按指定分值原路退回，**不查规则表**（退款金额来自订单快照，
-        /// 规则表停用/改值都不应影响退款）；bizId 幂等防重复退；失败静默返回 0 不抛出
+        /// 兑换失败原路退分：按指定分值退回，不查规则表（退分金额来自订单快照，
+        /// 规则表停用/改值都不应影响退分）；bizId 幂等防重复退；失败静默返回 0 不抛出
         /// </summary>
         /// <param name="userId">退款目标用户</param>
         /// <param name="amount">退回分值（正数）</param>

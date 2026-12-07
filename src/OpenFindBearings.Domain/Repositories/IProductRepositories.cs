@@ -37,18 +37,15 @@ namespace OpenFindBearings.Domain.Repositories
     }
 
     /// <summary>
-    /// 权益兑换订单仓储：兑换凭据写入 + 我的订单分页 + 注销级联清理。
+    /// 权益兑换订单仓储：兑换凭据写入 + 兑换记录分页 + 注销级联清理。
     /// </summary>
     public interface IProductOrderRepository
     {
         /// <summary>新增订单（与扣分同事务）</summary>
         Task AddAsync(ProductOrder order, CancellationToken cancellationToken = default);
 
-        /// <summary>我的订单分页（时间倒序）</summary>
+        /// <summary>兑换记录分页（时间倒序）</summary>
         Task<(List<ProductOrder> Items, int Total)> GetByUserPagedAsync(Guid userId, int page, int pageSize, CancellationToken cancellationToken = default);
-
-        /// <summary>我的订单计数（我的页角标）</summary>
-        Task<int> CountByUserAsync(Guid userId, CancellationToken cancellationToken = default);
 
         /// <summary>按 ID 取（平台退款处理）</summary>
         Task<ProductOrder?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);

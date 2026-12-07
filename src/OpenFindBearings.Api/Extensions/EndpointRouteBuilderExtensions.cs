@@ -51,7 +51,7 @@ namespace OpenFindBearings.Api.Extensions
         app.MapConversationEndpoints();
         // v2.1.0 成就子系统：个人成就墙/我的徽章排 + 商户徽章排
         app.MapAchievementEndpoints();
-        // v2.3.0 商城虚拟权益：目录/兑换/我的订单 + Admin 目录管理
+        // v2.3.0 商城虚拟权益：目录/兑换记录 + Admin 目录管理
         app.MapMallEndpoints();
         
         // v2.10.1 游戏中心：/api/games/{key}/* 插件式统一端点（IGameProvider 按 Key 路由）

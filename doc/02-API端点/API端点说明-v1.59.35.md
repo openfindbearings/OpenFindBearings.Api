@@ -1,8 +1,8 @@
 # API 端点说明文档
 
-**版本：** v1.59.34
-**日期：** 2026-12-06
-**上一版：** v1.59.33
+**版本：** v1.59.35
+**日期：** 2026-12-07
+**上一版：** v1.59.34
 **状态：** 与代码同步
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
@@ -182,7 +182,7 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
-| v1.59.34 | 2026-12-06 | **开源商城收敛（删除端点，无新增）**：移除实物兑换 `POST /api/mall/redeem-gift`、确认收货 `POST /api/mall/orders/{id}/confirm-receipt`、收货地址簿 `/api/me/addresses`、商家金库 `/api/merchant/treasury*`、商家挂礼 `/api/merchant/gifts*`、礼品订单 `/api/merchant/gift-orders*`、Admin 挂礼审核与托管订单退款、商家集体任务 `/api/points/merchant-tasks` 与 `/api/points/merchant-ranking`、Admin 任务定义；迁移 `SimplifyOpenMarketplace` 删除相关表列。商城仅保留轴承货源与服务权益 |
+| v1.59.35 | 2026-12-07 | **信息撮合入口划界（无新增端点）**：`GET /api/me/summary` 返回值移除 `pendingShipCount`（服务权益无物流，字段恒 0），删除 `IProductOrderRepository.CountByUserAsync` 死方法；`GET /api/mall/orders` 口径明确为「我的兑换记录」（展示于我的权益页兑换记录分栏）；`/api/mall/orders` 响应不再含物流字段（BFF 侧同步删除 `ShipStatus` / `ShipTracking` / `ShippedAt` / `ReceivedAt`） |
 | v1.59.33 | 2026-12-03 | **我的页快捷卡片自定义**：`UserPreferences` 新增可空 `MyGridKeys`（JSON 字符串数组，迁移 `AddUserPreferenceMyGridKeys`）；新增 `PUT /api/me/my-grid-keys`（最多 7 个功能键，空数组表示清空，服务端只校验格式与数量、未知 key 由前端过滤），`GET /api/me/profile` 增 `myGridKeys`（null=从未设置，前端用默认组合） |
 | v1.59.32 | 2026-12-02 | **评价系统修复批次**（端点路径不变，行为与字段收紧）：提交评价必须"谈成"（`SourcingDealOutcome.Confirmed` 且 `FeedbackAt` 非空不再够用），窗口锚点改为 `SourcingResponse.ConfirmedAt`（首次谈成，重复提交回执不续期）；L1 高危命中先写 `ReviewViolations` 再返回 400，违规累计达 `Review.ViolationScoreThreshold`（默认 3 次/`ViolationSuspendDays` 天）暂停评价能力；`Review.Enabled=false` 时评价列表/评分/待评价/我的评价统一返回空；举报处理结果新增站内信通知；`TradeReviewDto` 增 `reviewerUserId`、删无消费的 `partNumber`，公开列表实名评价下发脱敏昵称（首字 + **）；`MerchantDetailDto` 增 `pendingReviewCount`；`MobileConfigDto` 增 `reviewEnabled`/`reviewAllowAnonymous`；敏感词导入按全部词条（含停用）去重、单条保存校验级别/分类/备注长度、正则匹配超时转待审、词库加载超 5000 条截断告警；迁移 `AddReviewViolationsAndConfirmedAt`（`SourcingResponses.ConfirmedAt` + `ReviewViolations` 表 + 评价正文列放宽 2000） |：新增商家评价、举报与敏感词词库三类能力。用户侧 5 个端点（提交评价、商家评价列表、我的待评价、我提交的评价、举报评价），管理端 7 个（评价列表/处置、举报队列/处理、词库分页/新增/更新）。内容安全：高危词直接拒绝不入库、中低危转待审、`manual` 模式全审、联系方式与站外导流自动脱敏；评分只聚合已发布，不足 `Review.MinCountForAverage` 不下发平均分。`MerchantDetailDto` 增 `ratingAverage`/`ratingCount`/`topTags`，`BearingMerchantDto` 增 `ratingAverage`/`ratingCount`。新增权限点 `review.manage`、7 个 `Review.*` 配置键、迁移 `AddTradeReviews`（三表） |
 | v1.59.30 | 2026-12-01 | **系统配置分组重划分**（契约不变，仅 `Group` 取值变化）：原 `Business` 组混装 22 项、横跨反馈/礼品/商家牌级/寻货回执/引流分成/时区六主题，按业务域拆为 `Sourcing`（寻货配额 + 成交回执反刷，6 项）、`Merchant`（卡级/升档礼/保级/金牌金库，11 项）、`Points`（trickle 上供 + 挂礼结算上限，6 项）、`System`（业务日界偏移 + 意见反馈日限，与限流/可信度合并为 8 项）；`Business` 组不再存在。迁移 `20261201100000_RegroupSystemConfigs` 改写存量行，种子 `SeedData.Config.cs` 同步（`EnsureConfigKeysAsync` 只补缺失键、不覆盖存量 Group，故必须由迁移改写）。`GET /api/admin/config` 的 `groupFilter` 参数语义不变 |
@@ -360,6 +360,7 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | POST | `/api/me/avatar` | 上传头像（jpg/png/webp，≤2MB） |
 | GET | `/api/me/roles` | 获取当前用户角色列表 |
 | GET | `/api/me/permissions` | 获取当前用户权限键列表 |
+| GET | `/api/me/summary` | 我的页角标汇总 `{ benefitCount }`（生效中权益数；v1.59.35 移除待发货订单数） |
 
 ### 5.1 收藏夹
 
@@ -713,7 +714,7 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 |---|---|---|
 | GET | /api/mall/items | 商城目录（生效价/闪购态/库存/礼品归属商户名+本人余额） |
 | POST | /api/mall/redeem | 虚拟权益兑换（body: itemId/targetRef/requestId/useTreasury；金库通道仅商户管理员） |
-| GET | /api/mall/orders | 我的兑换订单分页（含物流态） |
+| GET | /api/mall/orders | 我的兑换记录分页（即时生效，无物流态） |
 | GET | /api/admin/mall/items | 目录全量含停用（system.manage） |
 | PUT | /api/admin/mall/items/{id} | 编辑商品（价格/闪购窗口 UTC/库存/上下架，system.manage） |
 

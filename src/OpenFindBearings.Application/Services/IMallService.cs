@@ -1,7 +1,7 @@
 ﻿namespace OpenFindBearings.Application.Services
 {
     /// <summary>
-    /// 商城服务接口：服务类权益（置顶卡）目录浏览 + 积分兑换履约 + 我的订单。
+    /// 商城服务接口：服务类权益（置顶卡）目录浏览 + 积分兑换履约 + 兑换记录。
     /// 一期仅置顶卡实装履约；其余类别返回"即将上线"而不半截生效。
     /// 兑换路径刻意"先全量校验、后扣分、再履约"，履约异常自动原路退分。
     /// </summary>
@@ -16,7 +16,7 @@
         Task<RedeemResult> RedeemAsync(Guid userId, Guid itemId, Guid? targetRef, string? requestId,
             CancellationToken cancellationToken = default);
 
-        /// <summary>我的订单分页（时间倒序）</summary>
+        /// <summary>兑换记录分页（时间倒序）</summary>
         Task<(List<MallOrderItem> Items, int Total)> GetMyOrdersAsync(Guid userId, int page, int pageSize,
             CancellationToken cancellationToken = default);
     }
