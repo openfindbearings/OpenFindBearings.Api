@@ -9,6 +9,7 @@ using OpenFindBearings.Application.Commands.Admin.ApproveDocument;
 using OpenFindBearings.Application.Commands.Admin.RejectDocument;
 // 改动说明（v2.18.0 卡级重构）：管理侧人工调级命令
 using OpenFindBearings.Application.Commands.Merchants.AdjustMerchantGrade;
+using OpenFindBearings.Application.Commands.Merchants.AssignMerchantMember;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Application.Commands.Bearings.CreateBearing;
 using OpenFindBearings.Application.Commands.Bearings.DeleteBearing;
@@ -864,6 +865,64 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("ApproveMerchant")
             .WithSummary("审核通过入驻申请")
             .WithDescription("审核通过入驻申请，商户由待审核转为生效状态")
+            .RequirePermission("merchant.verify");
+
+            /// <summary>
+            /// 商户成员列表（v1.0.0 Admin 成员管理页）：返回成员与其用户昵称/手机号，
+            /// 供平台在商户无管理员等异常场景核对并救援。
+            /// </summary>
+            group.MapGet("/merchants/{id:guid}/members", async (
+                Guid id,
+                [FromServices] IMerchantMemberRepository members,
+                [FromServices] IUserRepository users,
+                HttpContext httpContext) =>
+            {
+                var list = await members.GetAllByMerchantIdAsync(id, httpContext.RequestAborted);
+                var userIds = list.Select(m => m.UserId).Distinct().ToList();
+                var userRows = userIds.Count == 0
+                    ? new List<OpenFindBearings.Domain.Aggregates.User>()
+                    : await users.GetByIdsAsync(userIds, httpContext.RequestAborted);
+                var userMap = userRows.ToDictionary(u => u.Id);
+
+                var items = list.Select(m =>
+                {
+                    var u = userMap.GetValueOrDefault(m.UserId);
+                    return new
+                    {
+                        m.Id,
+                        m.UserId,
+                        nickname = u?.Nickname,
+                        mobile = u?.Mobile,
+                        m.Role,
+                        m.Status,
+                        m.JoinedAt
+                    };
+                }).ToList();
+
+                return ApiResponseHelper.Ok(items, httpContext: httpContext);
+            })
+            .WithName("GetMerchantMembersByPlatform")
+            .WithSummary("商户成员列表")
+            .WithDescription("平台查看商户成员及用户信息（成员管理页）")
+            .RequirePermission("merchant.verify");
+
+            /// <summary>
+            /// 平台指定商户成员（G4 兜底：商户无在职管理员等异常时平台救援）
+            /// 已存在成员行则恢复/改角色，否则新建；复用 merchant.verify 权限（平台审核组）
+            /// </summary>
+            group.MapPost("/merchants/{id:guid}/members", async (
+                Guid id,
+                AddPlatformMemberRequest request,
+                [FromServices] IMediator mediator,
+                HttpContext httpContext) =>
+            {
+                var command = new AssignMerchantMemberCommand(id, request.UserId, request.Role ?? MerchantMember.RoleMerchantAdmin);
+                var memberId = await mediator.Send(command);
+                return ApiResponseHelper.Ok(new { memberId, message = "平台成员操作完成" }, httpContext: httpContext);
+            })
+            .WithName("AssignMerchantMemberByPlatform")
+            .WithSummary("平台指定商户成员")
+            .WithDescription("平台在商户无管理员等异常场景下直接指定/恢复成员（兜底通道）")
             .RequirePermission("merchant.verify");
 
 

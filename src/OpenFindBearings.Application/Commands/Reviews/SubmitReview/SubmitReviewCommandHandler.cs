@@ -22,6 +22,8 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
         private readonly IReviewViolationRepository _violationRepository;
         private readonly IContentModerator _moderator;
         private readonly ReviewSettings _settings;
+        private readonly IMerchantMemberRepository _memberRepository;
+        private readonly INotificationService _notificationService;
         private readonly ILogger<SubmitReviewCommandHandler> _logger;
 
         /// <summary>注入所需仓储、审核器与参数读取器</summary>
@@ -32,6 +34,8 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             IReviewViolationRepository violationRepository,
             IContentModerator moderator,
             ReviewSettings settings,
+            IMerchantMemberRepository memberRepository,
+            INotificationService notificationService,
             ILogger<SubmitReviewCommandHandler> logger)
         {
             _demandRepository = demandRepository;
@@ -40,6 +44,8 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             _violationRepository = violationRepository;
             _moderator = moderator;
             _settings = settings;
+            _memberRepository = memberRepository;
+            _notificationService = notificationService;
             _logger = logger;
         }
 
@@ -165,6 +171,25 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             _logger.LogInformation(
                 "评价已提交: ReviewId={ReviewId} DemandId={DemandId} MerchantId={MerchantId} Status={Status}",
                 review.Id, request.DemandId, selected.MerchantId, status);
+
+            // 发布后通知商户管理员收到新评价（待审不通知，避免误报）
+            if (status == ReviewStatus.Published)
+            {
+                var admins = await _memberRepository.GetActiveByMerchantAsync(selected.MerchantId, cancellationToken);
+                foreach (var admin in admins.Where(m => m.Role == MerchantMember.RoleMerchantAdmin))
+                {
+                    await _notificationService.AddInAppAsync(
+                        admin.UserId,
+                        Notification.TypeReviewReceived,
+                        "收到新评价",
+                        request.IsAnonymous
+                            ? $"你的商家收到一条 {request.Rating} 星匿名评价，可到「我的评价」查看并回复。"
+                            : $"你的商家收到一条 {request.Rating} 星评价，可到「我的评价」查看并回复。",
+                        bizType: "review",
+                        bizId: review.Id,
+                        cancellationToken: cancellationToken);
+                }
+            }
 
             return new SubmitReviewResult(review.Id, status == ReviewStatus.Published ? "published" : "pending");
         }

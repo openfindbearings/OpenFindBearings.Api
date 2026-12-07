@@ -1,6 +1,6 @@
 # API 端点说明文档
 
-**版本：** v1.59.37
+**版本：** v1.59.38
 **日期：** 2026-12-07
 **上一版：** v1.59.36
 **状态：** 与代码同步
@@ -182,6 +182,7 @@
 
 | 版本 | 日期 | 变更说明 |
 |------|------|----------|
+| v1.59.38 | 2026-12-07 | **商家回复评价 + 应用偏好进库 + 成员管理（+5 端点）**：① 评价回复——`TradeReviews` 新增 `MerchantReply`（varchar 200）/`MerchantRepliedAt`（迁移 `AddReviewMerchantReply`），新增 `POST /api/merchant/reviews/{id}/reply`（评价所属商户在职成员，一评一回复可覆盖，回复后站内信通知评价人 `review_reply`）；公开评价/我的评价/管理端三种 DTO 均下发回复字段。② 新评价通知——评价发布后向商户管理员发 `review_received` 站内信（匿名评价不暴露身份）。③ 应用偏好进库——`UserPreferences` 新增可空 `HomeMode`（normal/simple/smart）与 `PushEnabled`（迁移 `AddUserAppPreferences`），新增 `GET/PUT /api/me/preferences`（非法取值 400，只更新传入字段）。④ 成员管理——新增 `GET /api/admin/merchants/{id}/members`（成员与用户信息，`merchant.verify`），恢复 `POST /api/admin/merchants/{id}/members` 兜底指定。⑤ 修复种子 SQL 引用已删列导致每次启动种子失败、新配置键不补全的问题。
 | v1.59.37 | 2026-12-07 | **隐私同意留痕（+2 端点，合规）**：`Users` 新增 `PrivacyPolicyVersion`（varchar 20）与 `PrivacyConsentedAt`（timestamptz），迁移 `AddUserPrivacyConsent`；新增 `GET /api/me/privacy-consent`（返回当前政策版本、已同意版本与时间、needsConsent）与 `POST /api/me/privacy-consent`（写入同意版本与 UTC 时间，版本以服务端 `Privacy.PolicyVersion` 配置为准）；`GET /api/mobile/config` 增 `privacyPolicyVersion` 字段；配置键 `Privacy.PolicyVersion=1.0.0`；顺带删除无消费的 `RateLimit.Premium.RequestsPerMinute` 种子键 |
 | v1.59.36 | 2026-12-07 | **僵尸端点清理（删除 13 个无消费端点，无新增）**：删除 `GET /api/login-methods`、`GET /api/bearings/by-code/{partNumber}`、`GET /api/me/corrections/{id:guid}`、`PUT /api/merchant/bearings/{id:guid}/price-visibility`；删除 Admin 面 `POST /api/admin/merchants/{id:guid}/members`、`GET /api/admin/corrections/pending`、`GET /api/admin/corrections/{id:guid}`、`POST /api/admin/cache/refresh-rate-limit`、`GET/PUT /api/admin/roles/{id:guid}`、`GET /api/admin/permissions/{id:guid}`、`GET /api/admin/users/{userId:guid}/roles`、`GET /api/admin/users/{userId:guid}/permissions`。删除依据：开源与闭源前端均无调用方；`GET /api/mall/offers/{id}`（货架详情）与敏感词写端点保留（闭源管理界面消费） |
 | v1.59.35 | 2026-12-07 | **信息撮合入口划界（无新增端点）**：`GET /api/me/summary` 返回值移除 `pendingShipCount`（服务权益无物流，字段恒 0），删除 `IProductOrderRepository.CountByUserAsync` 死方法；`GET /api/mall/orders` 口径明确为「我的兑换记录」（展示于我的权益页兑换记录分栏）；`/api/mall/orders` 响应不再含物流字段（BFF 侧同步删除 `ShipStatus` / `ShipTracking` / `ShippedAt` / `ReceivedAt`） |
@@ -363,6 +364,8 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | GET | `/api/me/summary` | 我的页角标汇总 `{ benefitCount }`（生效中权益数；v1.59.35 移除待发货订单数） |
 | GET | `/api/me/privacy-consent` | 隐私同意状态 `{ policyVersion, consentedVersion, consentedAt, needsConsent }`（v1.59.37） |
 | POST | `/api/me/privacy-consent` | 记录隐私同意（版本号以 `Privacy.PolicyVersion` 配置为准，写入 UTC 时间） |
+| GET | `/api/me/preferences` | 应用偏好 `{ homeMode, pushEnabled }`（未设置返回 null，v1.59.38） |
+| PUT | `/api/me/preferences` | 保存应用偏好（homeMode 仅 normal/simple/smart，非法 400；只更新传入字段） |
 
 ### 5.1 收藏夹
 
@@ -432,7 +435,7 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 
 ---
 
-## 7. 商家端点 `/api/merchant`（24 个）
+## 7. 商家端点 `/api/merchant`（25 个）
 
 组授权：`RequireAuthorization("Merchant")`。商家端点不通过 RequirePermission 校验，通过 ICurrentUserService 限定操作到当前商户范围（X-Merchant-Id 或首个在职成员商户）。
 
@@ -477,6 +480,12 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 > v1.14.0 说明：suspend（停用成员，保留关系但无操作权限）/ activate（恢复成员）/ role（变更 MerchantAdmin/MerchantStaff 角色）为新增端点，管理端操作均以 `permissionService.IsMerchantAdmin()`（查成员表 + 当前商户上下文）为准；移除最后一个 Active 管理员被守卫拦截。
 
 > v1.25.0 说明（员工邀请确认制）：`POST /api/merchant/staff` 对已注册用户不再静默拉入，改为创建 `StaffInvitation(Type=Staff)` 待确认邀请并发站内信（响应 message 透传"邀请已发送，对方同意后加入"或"该用户已是…在职成员"）；未注册用户走原邀请码+短信/邮件通道。被邀人侧三端点（pending/accept/decline）以 JWT `phone_number`/`email` claim 服务端匹配"非空且相等"（不接受自报联系方式，排除 null==null 穿透），accept 建成员行并通知发起人；revoke 限该商户在职管理员。`GET /api/merchant/staff` 合并 `Status=Invited` 邀请行（`invitationId` 供撤销，成员行 `id` 为 Guid.Empty）。依赖 Identity 新增服务间端点 `GET /api/users/by-phone|by-email`（此前恒 404 是"添加成员无反应"根因）。
+
+### 7.3 评价管理
+
+| 方法 | 路由 | 说明 |
+|------|------|------|
+| POST | `/api/merchant/reviews/{id:guid}/reply` | 回复本商户收到的评价（v1.59.38）：仅评价所属商户的在职成员（`X-Merchant-Id` 上下文），正文 1~200 字，一评一回复可覆盖修改，回复后站内信通知评价人 |
 
 ### 7.3 商品管理
 
@@ -550,6 +559,8 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | PUT | `/api/admin/merchants/{id:guid}/restore` | `data.restore` |
 | DELETE | `/api/admin/merchants/{id:guid}/hard` | `data.harddelete` |
 | POST | `/api/admin/merchants/{id:guid}/approve` | `merchant.verify` |
+| GET | `/api/admin/merchants/{id:guid}/members` | `merchant.verify`（**v1.59.38**：成员与用户信息，Admin 成员管理页） |
+| POST | `/api/admin/merchants/{id:guid}/members` | `merchant.verify`（**v1.59.38 恢复**：平台兜底指定/恢复成员） |
 | POST | `/api/admin/merchants/{id:guid}/verify` | `merchant.verify` |
 | POST | `/api/admin/merchants/{id:guid}/reject` | `merchant.verify` |
 

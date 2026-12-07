@@ -45,6 +45,9 @@ namespace OpenFindBearings.Domain.Entities
 
         /// <summary>评价收到商家回复（v1.0.0 评价回复）：通知评价人</summary>
         public const string TypeReviewReply = "review_reply";
+
+        /// <summary>商家收到新评价（v1.0.0）：通知该商户管理员</summary>
+        public const string TypeReviewReceived = "review_received";
         /// <summary>纠错业务对象类型（bizType，跳转定位纠错详情）</summary>
         public const string BizCorrection = "correction";
         /// <summary>意见反馈业务对象类型（bizType，跳转定位反馈详情）</summary>

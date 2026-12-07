@@ -1,5 +1,6 @@
 using MediatR;
 using OpenFindBearings.Application.Shared.Interfaces;
+using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Repositories;
 using OpenFindBearings.Application.Commands.UserData;
 using Microsoft.AspNetCore.Mvc;
@@ -299,6 +300,67 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("ConsentPrivacy")
             .WithSummary("记录隐私政策同意")
             .WithDescription("写入用户已同意的政策版本与 UTC 时间；版本号以服务端配置 Privacy.PolicyVersion 为准");
+            #endregion
+
+            #region 应用偏好（v1.0.0：首页模式与推送订阅跨设备同步）
+            /// <summary>
+            /// 查询应用偏好：首页模式与推送订阅（未设置返回 null，客户端按本地或默认值处理）
+            /// </summary>
+            group.MapGet("/preferences", async (
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] IUserPreferenceRepository preferences,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var pref = await preferences.GetByUserIdAsync(currentUser.UserId.Value, httpContext.RequestAborted);
+                return ApiResponseHelper.Ok(new
+                {
+                    homeMode = pref?.HomeMode,
+                    pushEnabled = pref?.PushEnabled
+                }, httpContext: httpContext);
+            })
+            .WithName("GetAppPreferences")
+            .WithSummary("查询应用偏好")
+            .WithDescription("homeMode=normal/simple/smart；pushEnabled=是否接收消息推送；未设置返回 null");
+
+            /// <summary>
+            /// 保存应用偏好（首页模式与推送订阅）：只更新传入字段，未登录 401。
+            /// </summary>
+            group.MapPut("/preferences", async (
+                AppPreferencesRequest request,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] IUserPreferenceRepository preferences,
+                [FromServices] IUnitOfWork unitOfWork,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var homeMode = request.HomeMode?.Trim().ToLowerInvariant();
+                if (homeMode is not null && homeMode is not ("normal" or "simple" or "smart"))
+                    return ApiResponseHelper.BadRequest("首页模式取值不合法", httpContext: httpContext);
+
+                var pref = await preferences.GetByUserIdAsync(currentUser.UserId.Value, httpContext.RequestAborted);
+                if (pref == null)
+                {
+                    pref = new UserPreference(currentUser.UserId.Value);
+                    await preferences.AddAsync(pref, httpContext.RequestAborted);
+                }
+                pref.UpdateAppPreferences(homeMode, request.PushEnabled);
+                await preferences.UpdateAsync(pref, httpContext.RequestAborted);
+                await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
+
+                return ApiResponseHelper.Ok(new
+                {
+                    homeMode = pref.HomeMode,
+                    pushEnabled = pref.PushEnabled
+                }, httpContext: httpContext);
+            })
+            .WithName("SaveAppPreferences")
+            .WithSummary("保存应用偏好")
+            .WithDescription("homeMode 仅接受 normal/simple/smart；pushEnabled 开关；只更新传入字段");
             #endregion
 
             #region 我的权益
@@ -1100,4 +1162,7 @@ namespace OpenFindBearings.Api.Endpoints
 /// 隐私同意请求：PolicyVersion 仅作参考，服务端以 Privacy.PolicyVersion 配置为准
 /// </summary>
 public record PrivacyConsentRequest(string? PolicyVersion);
+
+/// <summary>应用偏好请求体（首页模式与推送订阅，只更新传入字段）</summary>
+public record AppPreferencesRequest(string? HomeMode, bool? PushEnabled);
 }
