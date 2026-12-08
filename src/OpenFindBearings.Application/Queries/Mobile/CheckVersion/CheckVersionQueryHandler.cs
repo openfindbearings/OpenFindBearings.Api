@@ -33,13 +33,23 @@ namespace OpenFindBearings.Application.Queries.Mobile.Handlers
             var configs = await _systemConfigRepository.GetAllAsync(cancellationToken);
 
             // 获取最新版本（优先使用平台特定版本）
+            // 改动说明（2026-12-08 预览体验计划）：beta 通道优先读 Mobile.AppVersion.Beta，
+            // 未配置（空值）时回落到稳定版 Mobile.AppVersion，保证首次发 rc 前 beta 用户不报错；
+            // stable 通道行为保持不变。
             var latestVersionKey = string.IsNullOrEmpty(request.Platform)
                 ? "Mobile.AppVersion"
                 : $"Mobile.{request.Platform}.Version";
 
-            var latestVersion = configs.FirstOrDefault(c => c.Key == latestVersionKey)?.Value
+            var stableVersion = configs.FirstOrDefault(c => c.Key == latestVersionKey)?.Value
                 ?? configs.FirstOrDefault(c => c.Key == "Mobile.AppVersion")?.Value
                 ?? "1.0.0";
+
+            var betaVersion = configs.FirstOrDefault(c => c.Key == "Mobile.AppVersion.Beta")?.Value;
+
+            var latestVersion = string.Equals(request.Channel, "beta", StringComparison.OrdinalIgnoreCase)
+                && !string.IsNullOrWhiteSpace(betaVersion)
+                    ? betaVersion!
+                    : stableVersion;
 
             // 获取最低支持版本
             var minVersionKey = string.IsNullOrEmpty(request.Platform)
