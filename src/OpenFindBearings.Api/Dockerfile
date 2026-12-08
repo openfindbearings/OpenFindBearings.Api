@@ -3,8 +3,13 @@
 # This stage is used when running from VS in fast mode (Default for Debug configuration)
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 # 分享海报需要中文字体：安装 Noto Sans CJK SC（思源黑体，SIL OFL 1.1）
+# 改动说明：同时补 SkiaSharp 运行所需的系统库（libfontconfig1/libfreetype6）
+# 与 Npgsql 探测 Kerberos 用的 libgssapi-krb5-2；.NET 10 默认基础镜像为
+# Ubuntu 24.04，fonts-noto-cjk 不再自带 fontconfig，缺失时 SkiaSharp 的
+# native 库加载会直接 SIGSEGV（容器启动即崩溃，非托管异常）。
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends fonts-noto-cjk \
+    && apt-get install -y --no-install-recommends \
+       fonts-noto-cjk libfontconfig1 libfreetype6 libgssapi-krb5-2 \
     && rm -rf /var/lib/apt/lists/*
 USER $APP_UID
 WORKDIR /app
