@@ -42,12 +42,16 @@ namespace OpenFindBearings.Api.Endpoints
                 [FromServices] IMediator mediator,
                 HttpContext httpContext,
                 [FromQuery] string currentVersion,
-                [FromQuery] string platform) =>
+                [FromQuery] string platform,
+                [FromQuery] string? channel) =>
             {
+                // 改动说明（2026-12-08 预览体验计划）：channel 区分 stable/beta，
+                // 缺省或非法值一律按 stable 处理，避免客户端传错值拿到测试版。
                 var query = new CheckVersionQuery
                 {
                     CurrentVersion = currentVersion,
-                    Platform = platform
+                    Platform = platform,
+                    Channel = string.Equals(channel, "beta", StringComparison.OrdinalIgnoreCase) ? "beta" : "stable"
                 };
                 var result = await mediator.Send(query);
                 return ApiResponseHelper.Ok(result, httpContext: httpContext);

@@ -1,9 +1,11 @@
 # API 端点说明文档
 
-**版本：** v1.59.38
-**日期：** 2026-12-07
-**上一版：** v1.59.36
+**版本：** v1.59.39
+**日期：** 2026-12-08
+**上一版：** v1.59.38
 **状态：** 与代码同步
+
+> v1.59.39 变更（预览体验计划，端点数量不变）：`GET /api/mobile/version/check` 新增可选 `channel`（stable 默认 / beta），beta 读 `Mobile.AppVersion.Beta` 并在未配置时回落稳定版；新增配置键 `Mobile.AppVersion.Beta`；apk-sync 按 Release tag 分流写稳定键或 Beta 键。详见移动端章节说明。
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
 
@@ -262,6 +264,7 @@
 | v1.29.0 | 2026-09-22 | 纠错闭环补齐（对齐《06 v2.15.0》）：① 用户端点组 24→25，新增 GET /api/me/corrections/fields/{targetType}/{targetId}（可纠错字段清单，与审批 Apply 分支严格同集合）；② 提交端点加去重守卫（同用户同实体同字段 Pending 幂等 400）；③ Approve/Reject 发 CorrectionProcessedEvent——站内信通知提交人结果，积分奖励订阅者预留扩展点。端点 147→148。
 | v1.28.0 | 2026-09-22 | 新增 POST /api/me/deactivate（账户注销真闭环，端点 146→147）：守卫式注销（生效商户唯一管理员拦截）+ 申请撤回/成员移除/邀请作废/通知清理 + Identity 禁用与全设备令牌吊销 + 中间件对已注销账户存量 token 401 + UserDeactivationJob 冷静期满匿名化（配套迁移 AddUserDeactivation）。 |
 | v1.17.0 | 2026-09-14 | 移动端版本更新落地：① `GET /api/mobile/version/check` 版本比较升级为真 SemVer 2.0 语义（NuGet.Versioning，兼容 `v` 前缀与 `rc.N` prerelease；原 int.Parse 实现遇 prerelease 必抛恒判"无更新"，解析失败退化为字符串不等兜底）；② 系统配置新增 `Mobile.*` 五键（AppVersion/MinVersion/ForceUpdate/DownloadUrl/UpdateMessage，SeedData 播种 + EnsureConfigKeysAsync 幂等补全，无需迁移），发布新版时在 Admin 系统配置页更新 AppVersion/DownloadUrl 即对客户端生效；③ `Mobile.DownloadUrl` 语义为 APK 下载目录（以 `/` 结尾，K3s 自建静态服务），客户端按 `app-v<版本>-<ABI>.apk` 拼文件名；④ BFF（OpenFindBearings.Mobile）新增匿名代理 `GET /mobile/config`（修复原 404）与 `GET /mobile/version/check` |
+| v1.59.39 | 2026-12-08 | **预览体验计划（更新通道）**：① `GET /api/mobile/version/check` 新增 `channel`（stable 默认 / beta）；② 新增 `Mobile.AppVersion.Beta` 配置键（默认空=回落稳定版）；③ apk-sync 按 tag 分流写稳定键或 Beta 键，预发布不动稳定用户；④ BFF 透传 channel，Taro 关于页新增「加入预览体验计划」开关。端点数量不变 |
 
 ---
 
@@ -318,13 +321,14 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 | 方法 | 路由 | 说明 | WithName |
 |------|------|------|----------|
 | GET | `/api/mobile/config` | 移动端配置（含站点名称/备案号/客服联系方式/媒体源 base） | `GetMobileConfig` |
-| GET | `/api/mobile/version/check` | 版本检查（SemVer 比较，见下方 v1.17.0 说明） | `CheckVersion` |
+| GET | `/api/mobile/version/check` | 版本检查（SemVer 比较 + 通道 stable/beta，见下方 v1.17.0 / v1.59.39 说明） | `CheckVersion` |
 
 > v1.17.0 说明：
 > - `GET /api/mobile/version/check` 支持 `currentVersion` / `platform` 查询参数。版本号按 **SemVer 2.0** 比较（NuGet.Versioning）：先比核心号（`1.0.1-rc.1 > 1.0.0-rc.12`），核心相同再比 prerelease（`rc.12 > rc.1`），`v` 前缀自动剥离；解析失败退化为"字符串不等即提示更新"兜底。
 > - 服务端版本配置读取 `Mobile.{platform}.Version`，回退 `Mobile.AppVersion`（同理 MinVersion / ForceUpdate / DownloadUrl / UpdateMessage 五键族）。`Mobile.DownloadUrl` 是 APK 下载**目录**（以 `/` 结尾，K3s 自建静态服务 `https://<your-bff-domain>/dl/`），客户端按 `app-v<版本>-<ABI>.apk` 拼文件名；GitHub Release 为拉取源（服务器 CronJob 同步），不直接面向用户分发。
 > - 五键由 SeedData 播种，存量库经 `EnsureConfigKeysAsync` 启动时幂等补全（无 EF 迁移）。发布新版流程（v1.18.0 起为集群拉取式）：Publish Release（规范 tag `vX.Y.Z[-rc.N]`）→ Taro CI 构建 APK 传 Release（跨境推包/写库步骤已删除）→ K3s CronJob `openfindbearings-apk-sync` 每晚 4 点（北京时间）拉最新规范版本分包（sha256 校验、`-c` 断点续传 + shell 重试循环抗链路抖动），两包齐备才改写 `Mobile.AppVersion`、写固定模板 `Mobile.UpdateMessage`，并清理历史版分包只留当前版；拉不完不宣告、下轮续传。Admin 系统配置页仅作手动兜底。
 > - v1.19.0 媒体：图片不再由 BFF 逐字节代理，改独立 nginx 媒体服务在 `<your-bff-domain>/media/**` 直出。`GET /api/mobile/config` 响应含 `mediaBaseUrl`（读 `Mobile.MediaBaseUrl`，如 `https://<your-bff-domain>/media`，末尾无斜杠）。**媒体 URL 契约：库内一律存相对键**（`/images/...` 爬虫、`/uploads/...` 用户上传、`/avatars/presets/...` 预置），host 由客户端 `getMediaBase()` 拼（可被 `mediaBaseUrl` 运行时覆盖）；上传端点（头像/商户 Logo/执照）返回相对键。换域名/切对象存储只需改 `Mobile.MediaBaseUrl`，库内键不变。预置头像打包进 Taro 客户端本地，不经服务器。
+> - **v1.59.39 预览体验计划（更新通道）**：`GET /api/mobile/version/check` 新增可选查询参数 `channel`（`stable` 默认 / `beta`，其他值一律按 stable）；`beta` 时最新版本优先读 `Mobile.AppVersion.Beta`，未配置（空值）回落 `Mobile.AppVersion`，稳定用户不受影响。`MinVersion` / `ForceUpdate` / `DownloadUrl` / `UpdateMessage` 始终读稳定版键，预发布版本不参与强制更新。新增配置键 `Mobile.AppVersion.Beta`（SeedData 播种、默认空值）；`apk-sync` CronJob 按 Release tag 分流：预发布（tag 含 `-rc.`）只写 Beta 键，正式版才写 `Mobile.AppVersion`，清理历史分包时预发布场景同时保留稳定版包。BFF `/mobile/version/check` 透传 `channel`；Taro「关于」页「检查更新」下方新增「加入预览体验计划」开关（本地存储，默认关，开启后启动/手动检查均走 beta 通道）。
 
 ---
 
