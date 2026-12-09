@@ -1,6 +1,6 @@
 # API 端点说明文档
 
-**版本：** v1.59.40
+**版本：** v1.59.41
 **日期：** 2026-12-09
 **上一版：** v1.59.39
 **状态：** 与代码同步
@@ -265,6 +265,7 @@
 | v1.28.0 | 2026-09-22 | 新增 POST /api/me/deactivate（账户注销真闭环，端点 146→147）：守卫式注销（生效商户唯一管理员拦截）+ 申请撤回/成员移除/邀请作废/通知清理 + Identity 禁用与全设备令牌吊销 + 中间件对已注销账户存量 token 401 + UserDeactivationJob 冷静期满匿名化（配套迁移 AddUserDeactivation）。 |
 | v1.17.0 | 2026-09-14 | 移动端版本更新落地：① `GET /api/mobile/version/check` 版本比较升级为真 SemVer 2.0 语义（NuGet.Versioning，兼容 `v` 前缀与 `rc.N` prerelease；原 int.Parse 实现遇 prerelease 必抛恒判"无更新"，解析失败退化为字符串不等兜底）；② 系统配置新增 `Mobile.*` 五键（AppVersion/MinVersion/ForceUpdate/DownloadUrl/UpdateMessage，SeedData 播种 + EnsureConfigKeysAsync 幂等补全，无需迁移），发布新版时在 Admin 系统配置页更新 AppVersion/DownloadUrl 即对客户端生效；③ `Mobile.DownloadUrl` 语义为 APK 下载目录（以 `/` 结尾，K3s 自建静态服务），客户端按 `app-v<版本>-<ABI>.apk` 拼文件名；④ BFF（OpenFindBearings.Mobile）新增匿名代理 `GET /mobile/config`（修复原 404）与 `GET /mobile/version/check` |
 | v1.59.39 | 2026-12-08 | **预览体验计划（更新通道）**：① `GET /api/mobile/version/check` 新增 `channel`（stable 默认 / beta）；② 新增 `Mobile.AppVersion.Beta` 配置键（默认空=回落稳定版）；③ apk-sync 按 tag 分流写稳定键或 Beta 键，预发布不动稳定用户；④ BFF 透传 channel，Taro 关于页新增「加入预览体验计划」开关。端点数量不变 |
+| v1.59.41 | 2026-12-09 | **纠错提交端点可用性修复**：`POST /api/bearings/{id:guid}/corrections` 与 `POST /api/merchants/{id:guid}/corrections` 此前必返 500——`CorrectionRequest.TargetId` 是同列双外键（同时 FK 到 Bearings 与 Merchants 的多态引用，任何取值都至少违反其中一个），现移除两条外键与从未写入的 `BearingId`/`MerchantId` 影子列，`TargetType`/`TargetId` 仅保留索引；`CorrectionDto.targetDisplay` 改由查询处理器按 `targetType` 回查轴承型号 / 商家名称（原先恒为 GUID 串）。迁移基线重生成，仍为单条 `InitialCreate`（`20261209135927`）。端点数量不变 |
 | v1.59.40 | 2026-12-09 | **意见反馈关闭原因**：`POST /api/admin/feedbacks/{id}/status` 新增可选 `reason`；`status=Closed` 时 `reason` 必填（1–500 字），关闭原因复用回复字段写入、状态置 Closed，并站内信 `feedback_replied` 通知提交人；其余状态忽略 reason。端点数量不变 |
 
 ---

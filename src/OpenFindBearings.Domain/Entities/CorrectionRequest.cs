@@ -25,15 +25,9 @@ namespace OpenFindBearings.Domain.Entities
         /// </summary>
         public Guid TargetId { get; private set; }
 
-        /// <summary>
-        /// 轴承导航属性（当TargetType为Bearing时）
-        /// </summary>
-        public Bearing? Bearing { get; private set; }
-
-        /// <summary>
-        /// 商家导航属性（当TargetType为Merchant时）
-        /// </summary>
-        public Merchant? Merchant { get; private set; }
+        // 说明（纠错插入失败修复）：TargetType + TargetId 是多态目标，原 Bearing/Merchant 导航
+        // 会让 EF 在 TargetId 之外再生成影子外键列并建约束，导致任何纠错插入都违反其中一个外键。
+        // 导航已移除，目标名称由查询处理器按 TargetType 批量回查补齐。
 
         /// <summary>
         /// 字段名称

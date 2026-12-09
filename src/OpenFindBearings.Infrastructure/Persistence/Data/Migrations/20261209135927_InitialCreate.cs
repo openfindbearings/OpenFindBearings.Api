@@ -930,6 +930,44 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "CorrectionRequests",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    TargetType = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    TargetId = table.Column<Guid>(type: "uuid", nullable: false),
+                    FieldName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    OriginalValue = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    SuggestedValue = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
+                    Reason = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
+                    SubmittedBy = table.Column<Guid>(type: "uuid", nullable: false),
+                    SubmittedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    Status = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
+                    ReviewedBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    ReviewedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    ReviewComment = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_CorrectionRequests", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_CorrectionRequests_Users_ReviewedBy",
+                        column: x => x.ReviewedBy,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_CorrectionRequests_Users_SubmittedBy",
+                        column: x => x.SubmittedBy,
+                        principalTable: "Users",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "MerchantDocuments",
                 columns: table => new
                 {
@@ -1185,68 +1223,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "CorrectionRequests",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    TargetType = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    TargetId = table.Column<Guid>(type: "uuid", nullable: false),
-                    BearingId = table.Column<Guid>(type: "uuid", nullable: true),
-                    MerchantId = table.Column<Guid>(type: "uuid", nullable: true),
-                    FieldName = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
-                    OriginalValue = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    SuggestedValue = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: false),
-                    Reason = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
-                    SubmittedBy = table.Column<Guid>(type: "uuid", nullable: false),
-                    SubmittedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    Status = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: false),
-                    ReviewedBy = table.Column<Guid>(type: "uuid", nullable: true),
-                    ReviewedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    ReviewComment = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_CorrectionRequests", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_CorrectionRequests_Bearings_BearingId",
-                        column: x => x.BearingId,
-                        principalTable: "Bearings",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_CorrectionRequests_Bearings_TargetId",
-                        column: x => x.TargetId,
-                        principalTable: "Bearings",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_CorrectionRequests_Merchants_MerchantId",
-                        column: x => x.MerchantId,
-                        principalTable: "Merchants",
-                        principalColumn: "Id");
-                    table.ForeignKey(
-                        name: "FK_CorrectionRequests_Merchants_TargetId",
-                        column: x => x.TargetId,
-                        principalTable: "Merchants",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_CorrectionRequests_Users_ReviewedBy",
-                        column: x => x.ReviewedBy,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_CorrectionRequests_Users_SubmittedBy",
-                        column: x => x.SubmittedBy,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "MerchantBearings",
                 columns: table => new
                 {
@@ -1497,16 +1473,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 table: "Brands",
                 column: "Code",
                 unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CorrectionRequests_BearingId",
-                table: "CorrectionRequests",
-                column: "BearingId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_CorrectionRequests_MerchantId",
-                table: "CorrectionRequests",
-                column: "MerchantId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_CorrectionRequests_ReviewedBy",

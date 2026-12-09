@@ -68,6 +68,9 @@ namespace OpenFindBearings.Application.Queries.Corrections.GetCorrections
                 .Select(c => c.ToDto())
                 .ToList();
 
+            // 修复说明：TargetId 是多态引用且不再建外键/导航，需按 TargetType 批量回查补齐显示名
+            await CorrectionTargetResolver.FillAsync(items, _bearingRepository, _merchantRepository, cancellationToken);
+
             return new PagedResult<CorrectionDto>
             {
                 Items = items,

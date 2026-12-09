@@ -1146,9 +1146,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
-                    b.Property<Guid?>("BearingId")
-                        .HasColumnType("uuid");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1159,9 +1156,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
-
-                    b.Property<Guid?>("MerchantId")
-                        .HasColumnType("uuid");
 
                     b.Property<string>("OriginalValue")
                         .HasMaxLength(500)
@@ -1209,10 +1203,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("BearingId");
-
-                    b.HasIndex("MerchantId");
 
                     b.HasIndex("ReviewedBy");
 
@@ -3375,14 +3365,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
 
             modelBuilder.Entity("OpenFindBearings.Domain.Entities.CorrectionRequest", b =>
                 {
-                    b.HasOne("OpenFindBearings.Domain.Aggregates.Bearing", "Bearing")
-                        .WithMany()
-                        .HasForeignKey("BearingId");
-
-                    b.HasOne("OpenFindBearings.Domain.Aggregates.Merchant", "Merchant")
-                        .WithMany()
-                        .HasForeignKey("MerchantId");
-
                     b.HasOne("OpenFindBearings.Domain.Aggregates.User", "Reviewer")
                         .WithMany()
                         .HasForeignKey("ReviewedBy")
@@ -3393,22 +3375,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                         .HasForeignKey("SubmittedBy")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
-
-                    b.HasOne("OpenFindBearings.Domain.Aggregates.Bearing", null)
-                        .WithMany()
-                        .HasForeignKey("TargetId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("FK_CorrectionRequests_Bearings_TargetId");
-
-                    b.HasOne("OpenFindBearings.Domain.Aggregates.Merchant", null)
-                        .WithMany()
-                        .HasForeignKey("TargetId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .HasConstraintName("FK_CorrectionRequests_Merchants_TargetId");
-
-                    b.Navigation("Bearing");
-
-                    b.Navigation("Merchant");
 
                     b.Navigation("Reviewer");
 

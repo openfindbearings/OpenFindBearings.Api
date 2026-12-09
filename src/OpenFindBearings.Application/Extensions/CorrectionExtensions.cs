@@ -9,12 +9,9 @@ namespace OpenFindBearings.Application.Extensions
         //   永不匹配、恒回退原值），统一走 Domain.CorrectionFieldLabels
         public static CorrectionDto ToDto(this CorrectionRequest correction)
         {
-            var targetDisplay = correction.TargetType switch
-            {
-                "Bearing" => correction.Bearing?.PartNumber ?? correction.TargetId.ToString(),
-                "Merchant" => correction.Merchant?.Name ?? correction.TargetId.ToString(),
-                _ => correction.TargetId.ToString()
-            };
+            // 修复说明：多态目标已不再挂 Bearing/Merchant 导航（TargetId 双外键导致插入必失败），
+            // 这里退化为 Id 兜底；列表场景的目标显示名由查询处理器按 TargetType 批量回查覆盖。
+            var targetDisplay = correction.TargetId.ToString();
 
             return new CorrectionDto
             {
