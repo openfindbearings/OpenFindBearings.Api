@@ -107,6 +107,10 @@ namespace OpenFindBearings.Domain.Entities
         /// </summary>
         public void Reject(Guid reviewerId, string reason)
         {
+            // 改动说明（2026-12-09 审核原因必填）：证照拒绝必须说明理由，防绕过界面直调 API 传空原因
+            if (string.IsNullOrWhiteSpace(reason))
+                throw new ArgumentException("拒绝原因不能为空", nameof(reason));
+
             Status = DocumentStatus.Rejected;
             ReviewedBy = reviewerId;
             ReviewedAt = DateTime.UtcNow;
