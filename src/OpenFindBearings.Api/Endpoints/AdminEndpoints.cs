@@ -519,7 +519,9 @@ namespace OpenFindBearings.Api.Endpoints
                 if (statusFilter == null)
                     return ApiResponseHelper.BadRequest("处理状态不正确", httpContext: httpContext);
 
-                await mediator.Send(new UpdateFeedbackStatusCommand(id, statusFilter.Value));
+                // 改动说明（2026-12-09 关闭原因）：关闭反馈时需说明原因；管理员 Id 用于记录回复人
+                var adminUserId = Guid.TryParse(httpContext.User.FindFirst("sub")?.Value, out var uid) ? uid : (Guid?)null;
+                await mediator.Send(new UpdateFeedbackStatusCommand(id, statusFilter.Value, adminUserId, request?.Reason));
                 return ApiResponseHelper.Ok("状态已更新", httpContext);
             })
             .WithName("AdminUpdateFeedbackStatus")
@@ -1782,5 +1784,5 @@ namespace OpenFindBearings.Api.Endpoints
     /// 意见反馈状态变更请求体（v2.22.1）
     /// </summary>
     /// <param name="Status">目标状态枚举名（Pending/Processing/Resolved/Closed）</param>
-    public record UpdateFeedbackStatusRequest(string? Status);
+    public record UpdateFeedbackStatusRequest(string? Status, string? Reason = null);
 }

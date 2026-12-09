@@ -146,5 +146,26 @@ namespace OpenFindBearings.Domain.Entities
             // 改动说明（v2.22.1）：回复后抛事件，订阅者在事务提交后向提交人发站内信
             AddDomainEvent(new Events.FeedbackRepliedEvent(Id, UserId, trimmed));
         }
+
+        /// <summary>
+        /// 关闭反馈并附关闭原因：写回复字段（复用 AdminReply，给用户可见解释）+ 发通知，状态置已关闭。
+        /// 不新增数据库列，关闭说明复用回复字段，用户可在「我的反馈」看到关闭原因。
+        /// </summary>
+        /// <param name="adminUserId">操作的管理员用户 ID</param>
+        /// <param name="reason">关闭原因（用户可见）</param>
+        public void CloseWithReason(Guid adminUserId, string reason)
+        {
+            var trimmed = (reason ?? string.Empty).Trim();
+            if (trimmed.Length == 0 || trimmed.Length > MaxReplyLength)
+                throw new ArgumentException($"关闭原因须在 1 到 {MaxReplyLength} 字之间", nameof(reason));
+
+            AdminReply = trimmed;
+            RepliedAt = DateTime.UtcNow;
+            RepliedByUserId = adminUserId;
+            Status = FeedbackStatus.Closed;
+            UpdateTimestamp();
+
+            AddDomainEvent(new Events.FeedbackRepliedEvent(Id, UserId, trimmed));
+        }
     }
 }

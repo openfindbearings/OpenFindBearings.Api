@@ -21,7 +21,9 @@ namespace OpenFindBearings.Application.Commands.Admin.Feedback
     /// </summary>
     /// <param name="FeedbackId">反馈 ID</param>
     /// <param name="Status">目标状态</param>
-    public record UpdateFeedbackStatusCommand(Guid FeedbackId, FeedbackStatus Status) : IRequest, ICommand;
+    /// <param name="AdminUserId">操作的管理员用户 ID（关闭时用于记录回复人）</param>
+    /// <param name="Reason">关闭原因（仅关闭时必填，用户可见）</param>
+    public record UpdateFeedbackStatusCommand(Guid FeedbackId, FeedbackStatus Status, Guid? AdminUserId = null, string? Reason = null) : IRequest, ICommand;
 
     /// <summary>
     /// 意见反馈管理命令处理器
@@ -73,11 +75,19 @@ namespace OpenFindBearings.Application.Commands.Admin.Feedback
             if (feedback == null)
                 throw new InvalidOperationException("反馈不存在或已被删除");
 
-            feedback.SetStatus(request.Status);
+            // 改动说明（2026-12-09 关闭原因）：关闭且填了原因时走 CloseWithReason（写用户可见说明并通知），否则仅分诊流转
+            if (request.Status == FeedbackStatus.Closed && !string.IsNullOrWhiteSpace(request.Reason) && request.AdminUserId.HasValue)
+            {
+                feedback.CloseWithReason(request.AdminUserId.Value, request.Reason!);
+            }
+            else
+            {
+                feedback.SetStatus(request.Status);
+            }
             await _feedbacks.UpdateAsync(feedback, cancellationToken);
 
-            _logger.LogInformation("意见反馈状态变更: FeedbackId={FeedbackId}, Status={Status}",
-                request.FeedbackId, request.Status);
+            _logger.LogInformation("意见反馈状态变更: FeedbackId={FeedbackId}, Status={Status}, HasReason={HasReason}",
+                request.FeedbackId, request.Status, !string.IsNullOrWhiteSpace(request.Reason));
         }
     }
 }
