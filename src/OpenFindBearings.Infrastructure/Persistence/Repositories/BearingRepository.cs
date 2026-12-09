@@ -37,7 +37,14 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
             if (searchParams.PageSize < 1) searchParams.PageSize = 20;
             if (searchParams.PageSize > 100) searchParams.PageSize = 100;
 
-            var query = _context.Bearings
+            // 改动说明（2026-12-09 全量测试 G13）：Bearing 配了 IsActive 全局查询过滤器（BearingConfiguration），
+            //   管理端「显示已删除」把 IsActive 传 null，但全局过滤器照样挡掉软删行，于是勾选后列表毫无变化；
+            //   此处按需显式绕过过滤器，再按 IsActive 条件自行筛选
+            var baseQuery = _context.Bearings.AsQueryable();
+            if (searchParams.IsActive == null)
+                baseQuery = baseQuery.IgnoreQueryFilters();
+
+            var query = baseQuery
                 .Include(b => b.Brand)
                 .AsNoTracking()
                 .Where(b => searchParams.IsActive == null || b.IsActive == searchParams.IsActive.Value);
