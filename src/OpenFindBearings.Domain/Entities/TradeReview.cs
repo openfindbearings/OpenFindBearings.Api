@@ -131,15 +131,20 @@ namespace OpenFindBearings.Domain.Entities
         }
 
         /// <summary>从公开展示隐藏（不删除）</summary>
-        public void Hide()
+        public void Hide(string reason)
         {
+            // 改动说明（2026-12-09 全量测试 G7）：管理员在后台填写的隐藏原因此前无接收方、填完即丢，
+            //   现复用 RejectReason 列（语义即处置原因）落库，历史数据无需迁移
             SetStatus(ReviewStatus.Hidden);
+            RejectReason = reason;
         }
 
         /// <summary>软删除（保留审计）</summary>
-        public void Remove()
+        public void Remove(string reason)
         {
+            // 改动说明（2026-12-09 全量测试 G7）：同 Hide，处置原因落 RejectReason
             SetStatus(ReviewStatus.Removed);
+            RejectReason = reason;
             Deactivate();
         }
 

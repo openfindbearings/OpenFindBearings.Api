@@ -37,7 +37,11 @@ namespace OpenFindBearings.Application.EventHandlers
                     notification.SubmittedBy,
                     Notification.TypeCorrectionProcessed,
                     "纠错已被采纳",
-                    $"您提交的{target}纠错已核实采纳，感谢您帮助平台提升数据准确性！",
+                    // 改动说明（2026-12-09 全量测试 G1）：采纳时管理员可填备注，弹窗承诺"可填写说明"，但正文一直是固定文案，
+                    //   现把备注追加到正文末尾，与驳回分支的原因回传保持对称
+                    string.IsNullOrWhiteSpace(notification.ReviewComment)
+                        ? $"您提交的{target}纠错已核实采纳，感谢您帮助平台提升数据准确性！"
+                        : $"您提交的{target}纠错已核实采纳，感谢您帮助平台提升数据准确性！管理员备注：{notification.ReviewComment.Trim()}",
                     Notification.BizCorrection,
                     notification.CorrectionId,
                     cancellationToken);

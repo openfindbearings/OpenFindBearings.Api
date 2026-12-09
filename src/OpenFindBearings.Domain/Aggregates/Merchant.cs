@@ -354,10 +354,10 @@ namespace OpenFindBearings.Domain.Aggregates
             OnboardedAt ??= DateTime.UtcNow;
             UpdateTimestamp();
 
-            // 改动说明：补发"入驻审核通过"事件（站内信订阅者据此通知管理员）；
-            //   原 MerchantVerifiedEvent 语义是资质认证，与入驻生效不同轴，保留以兼容既有订阅
+            // 改动说明：补发"入驻审核通过"事件（站内信订阅者据此通知管理员）
+            // 改动说明（2026-12-09 全量测试 G3）：删除此处的 MerchantVerifiedEvent —— 入驻生效与资质认证不同轴，
+            //   该事件的唯一订阅者会向商户发「已通过认证」通知，而此刻 IsVerified 仍为 false，属于错误承诺
             AddDomainEvent(new MerchantApprovedEvent(Id, Name));
-            AddDomainEvent(new MerchantVerifiedEvent(Id, Name));
         }
 
         /// <summary>

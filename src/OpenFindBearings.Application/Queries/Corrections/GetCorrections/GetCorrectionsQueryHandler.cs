@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.DTOs;
 using OpenFindBearings.Application.Extensions;
@@ -55,7 +55,7 @@ namespace OpenFindBearings.Application.Queries.Corrections.GetCorrections
                 filtered = filtered.Where(c => c.TargetId == request.TargetId.Value);
             }
 
-            if (!string.IsNullOrWhiteSpace(request.Status) && Enum.TryParse<CorrectionStatus>(request.Status, out var status))
+            if (!string.IsNullOrWhiteSpace(request.Status) && Enum.TryParse<CorrectionStatus>(request.Status, true, out var status))
             {
                 filtered = filtered.Where(c => c.Status == status);
             }

@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Entities;
@@ -48,7 +48,8 @@ namespace OpenFindBearings.Application.Commands.Reviews.HandleReviewReport
                 var review = await _reviewRepository.GetByIdAsync(report.ReviewId, cancellationToken);
                 if (review is not null && review.Status == ReviewStatus.Published)
                 {
-                    review.Hide();
+                    // 改动说明（2026-12-09 G7 连带）：Hide 现要求处置原因，举报成立自动隐藏写明来源
+                    review.Hide("举报成立，平台自动隐藏");
                     await _reviewRepository.UpdateAsync(review, cancellationToken);
                 }
             }
