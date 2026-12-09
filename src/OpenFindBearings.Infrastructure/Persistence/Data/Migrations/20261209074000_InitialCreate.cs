@@ -141,6 +141,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     Code = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
                     Name = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    SearchPinyin = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
+                    SearchInitials = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    SearchPinyinFuzzy = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
                     Country = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     LogoUrl = table.Column<string>(type: "text", nullable: true),
                     Description = table.Column<string>(type: "text", nullable: true),
@@ -164,108 +167,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "MallItems",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    Key = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    Name = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    Description = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
-                    Icon = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
-                    Category = table.Column<int>(type: "integer", nullable: false),
-                    PointPrice = table.Column<int>(type: "integer", nullable: false),
-                    FlashPrice = table.Column<int>(type: "integer", nullable: true),
-                    FlashStart = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    FlashEnd = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    DurationHours = table.Column<int>(type: "integer", nullable: true),
-                    Stock = table.Column<int>(type: "integer", nullable: false),
-                    SoldCount = table.Column<int>(type: "integer", nullable: false),
-                    Enabled = table.Column<bool>(type: "boolean", nullable: false),
-                    SortOrder = table.Column<int>(type: "integer", nullable: false),
-                    OwnerMerchantId = table.Column<Guid>(type: "uuid", nullable: true),
-                    TargetKind = table.Column<int>(type: "integer", nullable: false, defaultValue: 1),
-                    AuditState = table.Column<int>(type: "integer", nullable: false),
-                    AuditRemark = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MallItems", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "MallOrders",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    ItemId = table.Column<Guid>(type: "uuid", nullable: false),
-                    ItemKey = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    ItemName = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    PointsSpent = table.Column<int>(type: "integer", nullable: false),
-                    Status = table.Column<int>(type: "integer", nullable: false),
-                    TargetRef = table.Column<Guid>(type: "uuid", nullable: true),
-                    Remark = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    FulfilledAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    ShipStatus = table.Column<int>(type: "integer", nullable: false),
-                    ReceiverName = table.Column<string>(type: "text", nullable: true),
-                    ReceiverPhone = table.Column<string>(type: "text", nullable: true),
-                    ReceiverAddress = table.Column<string>(type: "text", nullable: true),
-                    ShipTracking = table.Column<string>(type: "text", nullable: true),
-                    ShippedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    ReceivedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MallOrders", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "MerchantPointAccounts",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    MerchantId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Balance = table.Column<int>(type: "integer", nullable: false),
-                    TotalEarned = table.Column<int>(type: "integer", nullable: false),
-                    TotalSpent = table.Column<int>(type: "integer", nullable: false),
-                    xmin = table.Column<uint>(type: "xid", rowVersion: true, nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MerchantPointAccounts", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "MerchantPointTransactions",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    MerchantId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Direction = table.Column<int>(type: "integer", nullable: false),
-                    GrantType = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    Amount = table.Column<int>(type: "integer", nullable: false),
-                    BalanceAfter = table.Column<int>(type: "integer", nullable: false),
-                    BizId = table.Column<string>(type: "character varying(160)", maxLength: 160, nullable: true),
-                    Remark = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MerchantPointTransactions", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Merchants",
                 columns: table => new
                 {
@@ -273,6 +174,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     Name = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
                     CompanyName = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
                     EnglishName = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    SearchPinyin = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
+                    SearchInitials = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    SearchPinyinFuzzy = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
                     UnifiedSocialCreditCode = table.Column<string>(type: "character varying(18)", maxLength: 18, nullable: true),
                     Type = table.Column<int>(type: "integer", nullable: false),
                     ContactPerson = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: true),
@@ -316,48 +220,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "MerchantTaskCompletions",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    TaskKey = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    MerchantId = table.Column<Guid>(type: "uuid", nullable: false),
-                    PeriodKey = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
-                    MetricValue = table.Column<int>(type: "integer", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MerchantTaskCompletions", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "MerchantTaskDefinitions",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    TaskKey = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    Name = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
-                    Description = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
-                    MetricKey = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
-                    TargetValue = table.Column<int>(type: "integer", nullable: false),
-                    Period = table.Column<int>(type: "integer", nullable: false),
-                    RewardType = table.Column<int>(type: "integer", nullable: false),
-                    RewardAmount = table.Column<int>(type: "integer", nullable: false),
-                    Enabled = table.Column<bool>(type: "boolean", nullable: false),
-                    SortOrder = table.Column<int>(type: "integer", nullable: false),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MerchantTaskDefinitions", x => x.Id);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "Notifications",
                 columns: table => new
                 {
@@ -377,6 +239,56 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Notifications", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Offers",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    SourceType = table.Column<int>(type: "integer", nullable: false),
+                    SourceId = table.Column<Guid>(type: "uuid", nullable: false),
+                    SellerType = table.Column<int>(type: "integer", nullable: false),
+                    Kind = table.Column<int>(type: "integer", nullable: false),
+                    Title = table.Column<string>(type: "character varying(128)", maxLength: 128, nullable: false),
+                    CoverImage = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: true),
+                    PointsPrice = table.Column<int>(type: "integer", nullable: true),
+                    CashPrice = table.Column<decimal>(type: "numeric(18,2)", precision: 18, scale: 2, nullable: true),
+                    Stock = table.Column<int>(type: "integer", nullable: true),
+                    Sellable = table.Column<bool>(type: "boolean", nullable: false),
+                    SortWeight = table.Column<int>(type: "integer", nullable: false),
+                    SourceUpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Offers", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Orders",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    OrderNo = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    ProductId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ProductKey = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    ProductName = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    PointsSpent = table.Column<int>(type: "integer", nullable: false),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    TargetRef = table.Column<Guid>(type: "uuid", nullable: true),
+                    Remark = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: true),
+                    FulfilledAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Orders", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -498,6 +410,68 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Products",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Key = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Name = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    Description = table.Column<string>(type: "character varying(512)", maxLength: 512, nullable: false),
+                    Icon = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
+                    PointsPrice = table.Column<int>(type: "integer", nullable: false),
+                    DurationHours = table.Column<int>(type: "integer", nullable: true),
+                    TargetKind = table.Column<int>(type: "integer", nullable: true),
+                    Stock = table.Column<int>(type: "integer", nullable: false),
+                    SoldCount = table.Column<int>(type: "integer", nullable: false),
+                    Enabled = table.Column<bool>(type: "boolean", nullable: false),
+                    SortOrder = table.Column<int>(type: "integer", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Products", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ReviewReports",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    ReviewId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ReporterUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ReasonType = table.Column<int>(type: "integer", nullable: false),
+                    Reason = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    HandledBy = table.Column<Guid>(type: "uuid", nullable: true),
+                    HandledAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ReviewReports", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "ReviewViolations",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Rule = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ReviewViolations", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Roles",
                 columns: table => new
                 {
@@ -513,6 +487,25 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_Roles", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "SensitiveWords",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    Word = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: false),
+                    Level = table.Column<int>(type: "integer", nullable: false),
+                    Category = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: false),
+                    IsEnabled = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
+                    Remark = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_SensitiveWords", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -604,6 +597,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     FeedbackOutcome = table.Column<int>(type: "integer", nullable: true),
                     FeedbackReason = table.Column<string>(type: "text", nullable: true),
                     FeedbackAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    ConfirmedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     CountedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     IsCounted = table.Column<bool>(type: "boolean", nullable: false),
                     FlagNote = table.Column<string>(type: "text", nullable: true),
@@ -644,6 +638,36 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "TradeReviews",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    DemandId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Direction = table.Column<int>(type: "integer", nullable: false),
+                    MerchantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ReviewerUserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Rating = table.Column<int>(type: "integer", nullable: false),
+                    Tags = table.Column<List<string>>(type: "text[]", nullable: false),
+                    Content = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    ModerationMode = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    ModerationRule = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    RejectReason = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    MaskedFields = table.Column<List<string>>(type: "text[]", nullable: false),
+                    IsAnonymous = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true),
+                    PublishedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    MerchantReply = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: true),
+                    MerchantRepliedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_TradeReviews", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "UserBehaviorLogs",
                 columns: table => new
                 {
@@ -665,6 +689,29 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_UserBehaviorLogs", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "UserBenefits",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "uuid", nullable: false),
+                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ProductId = table.Column<Guid>(type: "uuid", nullable: false),
+                    ProductOrderId = table.Column<Guid>(type: "uuid", nullable: false),
+                    BenefitType = table.Column<string>(type: "character varying(64)", maxLength: 64, nullable: false),
+                    TargetRef = table.Column<Guid>(type: "uuid", nullable: true),
+                    StartAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    EndAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    RemainingCount = table.Column<int>(type: "integer", nullable: true),
+                    Status = table.Column<int>(type: "integer", nullable: false),
+                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
+                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
+                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_UserBenefits", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
@@ -702,8 +749,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     Address = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
                     Mobile = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
                     GuestSessionId = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
-                    Level = table.Column<int>(type: "integer", nullable: false, defaultValue: 1),
-                    SubscriptionExpiry = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     RegistrationSource = table.Column<int>(type: "integer", nullable: false, defaultValue: 5),
                     RegisterIp = table.Column<string>(type: "character varying(50)", maxLength: 50, nullable: true),
                     RegisteredAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
@@ -722,6 +767,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     MergedToUserId = table.Column<Guid>(type: "uuid", nullable: true),
                     DeactivatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     IsAnonymized = table.Column<bool>(type: "boolean", nullable: false),
+                    PrivacyPolicyVersion = table.Column<string>(type: "character varying(20)", maxLength: 20, nullable: true),
+                    PrivacyConsentedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     IsActive = table.Column<bool>(type: "boolean", nullable: false, defaultValue: true)
@@ -957,34 +1004,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "PaymentRecords",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "uuid", nullable: false),
-                    UserId = table.Column<Guid>(type: "uuid", nullable: false),
-                    OrderNo = table.Column<string>(type: "text", nullable: false),
-                    Amount = table.Column<int>(type: "integer", nullable: false),
-                    PaymentMethod = table.Column<string>(type: "text", nullable: false),
-                    Plan = table.Column<string>(type: "text", nullable: false),
-                    Status = table.Column<string>(type: "text", nullable: false),
-                    PaidAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    TransactionId = table.Column<string>(type: "text", nullable: true),
-                    CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
-                    IsActive = table.Column<bool>(type: "boolean", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_PaymentRecords", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_PaymentRecords_Users_UserId",
-                        column: x => x.UserId,
-                        principalTable: "Users",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                });
-
-            migrationBuilder.CreateTable(
                 name: "SystemConfigs",
                 columns: table => new
                 {
@@ -1079,9 +1098,13 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     PriceRangePreference = table.Column<string>(type: "text", nullable: true),
                     PreferredProvince = table.Column<string>(type: "text", nullable: true),
                     PreferredCity = table.Column<string>(type: "text", nullable: true),
+                    DefaultMerchantId = table.Column<Guid>(type: "uuid", nullable: true),
+                    MyGridKeys = table.Column<string>(type: "text", nullable: true),
                     EmailNotificationEnabled = table.Column<bool>(type: "boolean", nullable: false),
                     SmsNotificationEnabled = table.Column<bool>(type: "boolean", nullable: false),
                     WeChatNotificationEnabled = table.Column<bool>(type: "boolean", nullable: false),
+                    HomeMode = table.Column<string>(type: "text", nullable: true),
+                    PushEnabled = table.Column<bool>(type: "boolean", nullable: true),
                     CreatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: false),
                     UpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     IsActive = table.Column<bool>(type: "boolean", nullable: false)
@@ -1233,6 +1256,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                     PriceDescription = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     PriceVisibility = table.Column<int>(type: "integer", nullable: false),
                     NumericPrice = table.Column<decimal>(type: "numeric", nullable: true),
+                    PriceUpdatedAt = table.Column<DateTime>(type: "timestamp with time zone", nullable: true),
                     StockDescription = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     MinOrderDescription = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
                     Remarks = table.Column<string>(type: "character varying(500)", maxLength: 500, nullable: true),
@@ -1515,22 +1539,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 columns: new[] { "TargetType", "TargetId" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_MallItems_Owner_Audit",
-                table: "MallItems",
-                columns: new[] { "OwnerMerchantId", "AuditState" });
-
-            migrationBuilder.CreateIndex(
-                name: "UX_MallItems_Key",
-                table: "MallItems",
-                column: "Key",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_MallOrders_User_Created",
-                table: "MallOrders",
-                columns: new[] { "UserId", "CreatedAt" });
-
-            migrationBuilder.CreateIndex(
                 name: "IX_MerchantBearings_BearingId",
                 table: "MerchantBearings",
                 column: "BearingId");
@@ -1608,29 +1616,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 column: "UserId");
 
             migrationBuilder.CreateIndex(
-                name: "UX_MerchantPointAccounts_MerchantId",
-                table: "MerchantPointAccounts",
-                column: "MerchantId",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_MerchantPointTx_Merchant_Created",
-                table: "MerchantPointTransactions",
-                columns: new[] { "MerchantId", "CreatedAt" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_MerchantPointTx_Merchant_Type_Created",
-                table: "MerchantPointTransactions",
-                columns: new[] { "MerchantId", "GrantType", "CreatedAt" });
-
-            migrationBuilder.CreateIndex(
-                name: "UX_MerchantPointTransactions_BizId",
-                table: "MerchantPointTransactions",
-                column: "BizId",
-                unique: true,
-                filter: "\"BizId\" IS NOT NULL");
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Merchants_Grade",
                 table: "Merchants",
                 column: "Grade");
@@ -1661,18 +1646,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 column: "UnifiedSocialCreditCode");
 
             migrationBuilder.CreateIndex(
-                name: "UX_MerchantTaskCompletions_Task_Merchant_Period",
-                table: "MerchantTaskCompletions",
-                columns: new[] { "TaskKey", "MerchantId", "PeriodKey" },
-                unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "UX_MerchantTaskDefinitions_Key",
-                table: "MerchantTaskDefinitions",
-                column: "TaskKey",
-                unique: true);
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Notifications_UserId_CreatedAt",
                 table: "Notifications",
                 columns: new[] { "UserId", "CreatedAt" });
@@ -1683,9 +1656,31 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 columns: new[] { "UserId", "IsRead" });
 
             migrationBuilder.CreateIndex(
-                name: "IX_PaymentRecords_UserId",
-                table: "PaymentRecords",
-                column: "UserId");
+                name: "IX_Offers_Sellable_Kind_Sort",
+                table: "Offers",
+                columns: new[] { "Sellable", "Kind", "SortWeight" });
+
+            migrationBuilder.CreateIndex(
+                name: "UX_Offers_Source",
+                table: "Offers",
+                columns: new[] { "SourceType", "SourceId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductOrders_Product",
+                table: "Orders",
+                column: "ProductId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ProductOrders_User_Created",
+                table: "Orders",
+                columns: new[] { "UserId", "CreatedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "UX_Orders_OrderNo",
+                table: "Orders",
+                column: "OrderNo",
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Permissions_Name",
@@ -1735,6 +1730,33 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 filter: "\"BizId\" IS NOT NULL");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Products_Enabled_Sort",
+                table: "Products",
+                columns: new[] { "Enabled", "SortOrder" });
+
+            migrationBuilder.CreateIndex(
+                name: "UX_Products_Key",
+                table: "Products",
+                column: "Key",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ReviewReports_ReviewId_ReporterUserId",
+                table: "ReviewReports",
+                columns: new[] { "ReviewId", "ReporterUserId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ReviewReports_Status_CreatedAt",
+                table: "ReviewReports",
+                columns: new[] { "Status", "CreatedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_ReviewViolations_UserId_CreatedAt",
+                table: "ReviewViolations",
+                columns: new[] { "UserId", "CreatedAt" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_RolePermissions_PermissionId",
                 table: "RolePermissions",
                 column: "PermissionId");
@@ -1743,6 +1765,17 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 name: "IX_Roles_Name",
                 table: "Roles",
                 column: "Name",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SensitiveWords_Level_IsEnabled",
+                table: "SensitiveWords",
+                columns: new[] { "Level", "IsEnabled" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_SensitiveWords_Word",
+                table: "SensitiveWords",
+                column: "Word",
                 unique: true);
 
             migrationBuilder.CreateIndex(
@@ -1858,6 +1891,27 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 column: "UpdatedBy");
 
             migrationBuilder.CreateIndex(
+                name: "IX_TradeReviews_DemandId_Direction",
+                table: "TradeReviews",
+                columns: new[] { "DemandId", "Direction" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TradeReviews_MerchantId_Status_PublishedAt",
+                table: "TradeReviews",
+                columns: new[] { "MerchantId", "Status", "PublishedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TradeReviews_ReviewerUserId_CreatedAt",
+                table: "TradeReviews",
+                columns: new[] { "ReviewerUserId", "CreatedAt" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_TradeReviews_Status_CreatedAt",
+                table: "TradeReviews",
+                columns: new[] { "Status", "CreatedAt" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_UserBearingFavorites_BearingId",
                 table: "UserBearingFavorites",
                 column: "BearingId");
@@ -1887,6 +1941,16 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 name: "IX_UserBearingHistories_ViewedAt",
                 table: "UserBearingHistories",
                 column: "ViewedAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UserBenefits_EndAt",
+                table: "UserBenefits",
+                column: "EndAt");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_UserBenefits_User_Type",
+                table: "UserBenefits",
+                columns: new[] { "UserId", "BenefitType" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_UserFeedbacks_Status_CreatedAt",
@@ -1971,16 +2035,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 column: "LastActiveAt");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Users_Level",
-                table: "Users",
-                column: "Level");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Users_Level_IsActive",
-                table: "Users",
-                columns: new[] { "Level", "IsActive" });
-
-            migrationBuilder.CreateIndex(
                 name: "IX_Users_RegistrationSource",
                 table: "Users",
                 column: "RegistrationSource");
@@ -2011,12 +2065,6 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 name: "CorrectionRequests");
 
             migrationBuilder.DropTable(
-                name: "MallItems");
-
-            migrationBuilder.DropTable(
-                name: "MallOrders");
-
-            migrationBuilder.DropTable(
                 name: "MerchantBearings");
 
             migrationBuilder.DropTable(
@@ -2026,22 +2074,13 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 name: "MerchantMembers");
 
             migrationBuilder.DropTable(
-                name: "MerchantPointAccounts");
-
-            migrationBuilder.DropTable(
-                name: "MerchantPointTransactions");
-
-            migrationBuilder.DropTable(
-                name: "MerchantTaskCompletions");
-
-            migrationBuilder.DropTable(
-                name: "MerchantTaskDefinitions");
-
-            migrationBuilder.DropTable(
                 name: "Notifications");
 
             migrationBuilder.DropTable(
-                name: "PaymentRecords");
+                name: "Offers");
+
+            migrationBuilder.DropTable(
+                name: "Orders");
 
             migrationBuilder.DropTable(
                 name: "PointAccounts");
@@ -2059,7 +2098,19 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 name: "PointTransactions");
 
             migrationBuilder.DropTable(
+                name: "Products");
+
+            migrationBuilder.DropTable(
+                name: "ReviewReports");
+
+            migrationBuilder.DropTable(
+                name: "ReviewViolations");
+
+            migrationBuilder.DropTable(
                 name: "RolePermissions");
+
+            migrationBuilder.DropTable(
+                name: "SensitiveWords");
 
             migrationBuilder.DropTable(
                 name: "SourcingConversations");
@@ -2080,6 +2131,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
                 name: "SystemConfigs");
 
             migrationBuilder.DropTable(
+                name: "TradeReviews");
+
+            migrationBuilder.DropTable(
                 name: "UserBearingFavorites");
 
             migrationBuilder.DropTable(
@@ -2087,6 +2141,9 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data.Migrations
 
             migrationBuilder.DropTable(
                 name: "UserBehaviorLogs");
+
+            migrationBuilder.DropTable(
+                name: "UserBenefits");
 
             migrationBuilder.DropTable(
                 name: "UserFeedbacks");
