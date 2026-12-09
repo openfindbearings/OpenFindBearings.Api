@@ -33,7 +33,9 @@ namespace OpenFindBearings.Application.Commands.SystemConfig.UpdateSystemConfig
                 throw new InvalidOperationException($"配置不存在: {request.Key}");
             }
 
-            config.UpdateValue(request.Value, request.UpdatedBy);
+            // 改动说明（2026-12-09 全量测试 G32）：配置值是 NOT NULL 列，调用方缺省 value 时命令绑定到 null，
+            //   直接落库会抛数据库约束异常（对外表现为 BadRequest）。此处兜底归一为空串，含义即"清空该配置"。
+            config.UpdateValue(request.Value ?? string.Empty, request.UpdatedBy);
             await _systemConfigRepository.UpdateAsync(config, cancellationToken);
 
             // 改动说明：价格类配置的缓存失效不在此处执行。事务由 UnitOfWorkBehavior 在本 Handler
