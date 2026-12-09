@@ -1,4 +1,4 @@
-﻿namespace OpenFindBearings.Application.DTOs
+namespace OpenFindBearings.Application.DTOs
 {
     /// <summary>
     /// 轴承列表项DTO
@@ -68,6 +68,12 @@
         /// 改动说明（v1.50.0 下钻筛选）：Admin 轴承列表展示"创建时间"列并支持按下钻起点核对。
         /// </summary>
         public DateTime CreatedAt { get; set; }
+        /// <summary>
+        /// 是否在库有效（软删除标记）。
+        /// 改动说明（2026-12-09 全量测试 G13）：管理端"显示已删除"需要按行区分活记录与软删记录，
+        /// 否则只能按开关整体切换按钮，活记录上也会出现恢复/彻底删除。
+        /// </summary>
+        public bool IsActive { get; set; }
 
         /// <summary>
         /// 该型号"认证商家有货"家数（v2.22.3 搜索结果分流）。

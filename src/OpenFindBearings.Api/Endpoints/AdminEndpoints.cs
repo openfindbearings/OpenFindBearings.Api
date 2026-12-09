@@ -520,7 +520,9 @@ namespace OpenFindBearings.Api.Endpoints
                     return ApiResponseHelper.BadRequest("处理状态不正确", httpContext: httpContext);
 
                 // 改动说明（2026-12-09 关闭原因）：关闭反馈时需说明原因；管理员 Id 用于记录回复人
-                var adminUserId = Guid.TryParse(httpContext.User.FindFirst("sub")?.Value, out var uid) ? uid : (Guid?)null;
+                // 改动说明（2026-12-09 全量测试 G8）：原用 FindFirst("sub") 取管理员，令牌不含 sub 时恒为 null，
+                //   处理器据此走"仅改状态"分支，关闭原因与站内信一起丢失；改与 /reply 端点同口径取当前用户
+                var adminUserId = httpContext.GetUserId();
                 await mediator.Send(new UpdateFeedbackStatusCommand(id, statusFilter.Value, adminUserId, request?.Reason));
                 return ApiResponseHelper.Ok("状态已更新", httpContext);
             })

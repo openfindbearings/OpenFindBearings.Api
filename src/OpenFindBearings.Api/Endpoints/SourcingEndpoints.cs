@@ -1111,6 +1111,7 @@ namespace OpenFindBearings.Api.Endpoints
                 [FromServices] ISourcingResponseRepository responseRepository,
                 [FromServices] IMerchantGradeService gradeService,
                 [FromServices] OpenFindBearings.Application.Shared.Interfaces.IUnitOfWork unitOfWork,
+                [FromServices] OpenFindBearings.Domain.Repositories.IUserRepository userRepository,
                 HttpContext httpContext) =>
             {
                 var response = await responseRepository.GetByIdAsync(responseId, httpContext.RequestAborted);
@@ -1121,7 +1122,15 @@ namespace OpenFindBearings.Api.Endpoints
 
                 // counted=false 撤销计分；counted=true 恢复计分（复核判定有误时回滚）
                 var counted = request?.Counted ?? false;
-                response.SetFeedbackCounted(counted, string.IsNullOrWhiteSpace(request?.Reason) ? "管理侧复核调整" : request!.Reason);
+                // 改动说明（2026-12-09 全量测试 G9）：留痕只有一句原因，看不出谁在什么时候改的判定；
+                //   补操作人昵称与时间，便于事后追责与商家申诉核对
+                var operatorId = httpContext.GetUserId();
+                var operatorUser = operatorId.HasValue ? await userRepository.GetByIdAsync(operatorId.Value, httpContext.RequestAborted) : null;
+                var operatorName = string.IsNullOrWhiteSpace(operatorUser?.Nickname)
+                    ? (operatorId.HasValue ? $"用户{operatorId.Value.ToString()[..8]}" : "未知操作人")
+                    : operatorUser!.Nickname;
+                var reasonText = string.IsNullOrWhiteSpace(request?.Reason) ? "管理侧复核调整" : request!.Reason.Trim();
+                response.SetFeedbackCounted(counted, $"{reasonText}（操作人：{operatorName}，{DateTime.UtcNow:yyyy-MM-dd HH:mm} UTC）");
                 await responseRepository.UpdateAsync(response, httpContext.RequestAborted);
                 await unitOfWork.SaveChangesAsync(httpContext.RequestAborted);
                 // 计分状态变动直接影响成功撮合次数 → 触发卡级重算

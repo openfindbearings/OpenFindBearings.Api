@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using OpenFindBearings.Domain.Enums;
 using OpenFindBearings.Domain.Repositories;
@@ -43,11 +43,17 @@ namespace OpenFindBearings.Application.Commands.Reviews.ModerateReview
                 case ModerateAction.Hide:
                     if (review.Status != ReviewStatus.Published)
                         throw new InvalidOperationException("只有已发布的评价可以隐藏");
-                    review.Hide();
+                    // 改动说明（2026-12-09 全量测试 G7）：隐藏原因此前被丢弃，管理员填了等于白填；改为必填并落库
+                    if (string.IsNullOrWhiteSpace(request.Reason))
+                        throw new InvalidOperationException("隐藏必须填写原因");
+                    review.Hide(request.Reason.Trim());
                     break;
 
                 case ModerateAction.Remove:
-                    review.Remove();
+                    // 改动说明（2026-12-09 全量测试 G7）：删除属不可逆动作，原因必填并落库留痕
+                    if (string.IsNullOrWhiteSpace(request.Reason))
+                        throw new InvalidOperationException("删除必须填写原因");
+                    review.Remove(request.Reason.Trim());
                     break;
 
                 default:

@@ -113,8 +113,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
             {
                 var kw = keyword.Trim();
                 query = query.Where(bi =>
-                    (bi.SourceBearing != null && bi.SourceBearing.PartNumber.Contains(kw)) ||
-                    (bi.TargetBearing != null && bi.TargetBearing.PartNumber.Contains(kw)));
+                    (bi.SourceBearing != null && (bi.SourceBearing.PartNumber.Contains(kw) || (bi.SourceBearing.Brand != null && bi.SourceBearing.Brand.Name.Contains(kw)))) ||
+                    (bi.TargetBearing != null && (bi.TargetBearing.PartNumber.Contains(kw) || (bi.TargetBearing.Brand != null && bi.TargetBearing.Brand.Name.Contains(kw)))));
             }
 
             var total = await query.CountAsync(cancellationToken);
