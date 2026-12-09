@@ -98,8 +98,8 @@ namespace OpenFindBearings.Infrastructure.Persistence.Repositories
         /// <inheritdoc/>
         public async Task<int> DeleteByTargetAsync(string targetType, Guid targetId, CancellationToken cancellationToken = default)
         {
-            // v2.17.0：商户删除/解除归属前必须硬删其纠错行——TargetId 上挂 Merchants Restrict FK，
-            //   驳回/保留行都会让商户 DELETE 被 23503 拦截（withdraw/删被拒申请/注销同雷共享修复）
+            // v2.17.0：商户删除/解除归属前必须硬删其纠错行——TargetId 是多态引用（无外键、无级联），
+            //   不显式删除会留下指向已消失对象的孤儿纠错记录（withdraw/删被拒申请/注销同雷共享修复）
             return await _context.CorrectionRequests
                 .Where(c => c.TargetType == targetType && c.TargetId == targetId)
                 .ExecuteDeleteAsync(cancellationToken);

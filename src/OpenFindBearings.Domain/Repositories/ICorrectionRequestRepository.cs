@@ -55,8 +55,8 @@ namespace OpenFindBearings.Domain.Repositories
         Task<int> GetCountSinceAsync(DateTime since, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// 硬删目标实体全部纠错记录（v2.17.0 商户删除/解除归属）：CorrectionRequest 对 Merchants.TargetId
-        /// 是 Restrict FK，"驳回不解 FK、必须删行"；含历史已审行（个人申请数据随商户离场归档删除）
+        /// 硬删目标实体全部纠错记录（v2.17.0 商户删除/解除归属）：TargetId 为多态引用（不建外键、无级联），
+        /// 必须显式删行否则留下孤儿记录；含历史已审行（个人申请数据随商户离场归档删除）
         /// </summary>
         Task<int> DeleteByTargetAsync(string targetType, Guid targetId, CancellationToken cancellationToken = default);
 

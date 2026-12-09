@@ -1,6 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using OpenFindBearings.Domain.Aggregates;
 using OpenFindBearings.Domain.Entities;
 
 namespace OpenFindBearings.Infrastructure.Persistence.Configurations
@@ -50,20 +49,10 @@ namespace OpenFindBearings.Infrastructure.Persistence.Configurations
             builder.HasIndex(c => c.SubmittedBy);
             builder.HasIndex(c => new { c.TargetType, c.TargetId });
 
-            // 关系配置 - 根据目标类型动态关联
-            builder.HasOne<Bearing>()
-                .WithMany()
-                .HasForeignKey(c => c.TargetId)
-                .HasConstraintName("FK_CorrectionRequests_Bearings_TargetId")
-                .OnDelete(DeleteBehavior.Restrict)
-                .IsRequired(false);
-
-            builder.HasOne<Merchant>()
-                .WithMany()
-                .HasForeignKey(c => c.TargetId)
-                .HasConstraintName("FK_CorrectionRequests_Merchants_TargetId")
-                .OnDelete(DeleteBehavior.Restrict)
-                .IsRequired(false);
+            // 关系配置说明（纠错插入失败修复）：TargetType + TargetId 是运行时多态目标，不能建外键。
+            // 原实现在同一 TargetId 上同时挂 Bearings 与 Merchants 两个 Restrict 外键，导致任何纠错
+            // 都至少违反其中一个约束（轴承纠错违反 Merchants 外键、商家纠错违反 Bearings 外键），
+            // 插入 100% 失败。目标显示名改由查询处理器按 TargetType 批量回查补齐，此处只保留索引。
 
             builder.HasOne(c => c.Submitter)
                 .WithMany(u => u.SubmittedCorrections)
