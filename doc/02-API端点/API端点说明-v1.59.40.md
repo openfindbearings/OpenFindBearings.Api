@@ -1,11 +1,11 @@
 # API 端点说明文档
 
-**版本：** v1.59.39
-**日期：** 2026-12-08
-**上一版：** v1.59.38
+**版本：** v1.59.40
+**日期：** 2026-12-09
+**上一版：** v1.59.39
 **状态：** 与代码同步
 
-> v1.59.39 变更（预览体验计划，端点数量不变）：`GET /api/mobile/version/check` 新增可选 `channel`（stable 默认 / beta），beta 读 `Mobile.AppVersion.Beta` 并在未配置时回落稳定版；新增配置键 `Mobile.AppVersion.Beta`；apk-sync 按 Release tag 分流写稳定键或 Beta 键。详见移动端章节说明。
+> v1.59.40 变更（意见反馈关闭原因，端点数量不变）：`POST /api/admin/feedbacks/{id}/status` 请求体新增可选 `reason`；`status=Closed` 时 `reason` 必填（1–500 字），服务端把关闭原因复用回复字段写入并站内信通知提交人、状态置 `Closed`；其余状态仅分诊流转、忽略 `reason`。上一版 v1.59.39 预览体验计划保持不变。
 
 > v1.59.18 变更（默认商户，+1 端点）：`Users` 偏好在 `UserPreferences` 新增可空 `DefaultMerchantId`（迁移 `AddDefaultMerchantPreference`）；新增 `PUT /api/me/default-merchant`，仅允许把「自己为在职成员」的商户设为默认，否则 400；`GET /api/me/profile` 的 `defaultMerchantId` 下发当前默认。
 
@@ -265,6 +265,7 @@
 | v1.28.0 | 2026-09-22 | 新增 POST /api/me/deactivate（账户注销真闭环，端点 146→147）：守卫式注销（生效商户唯一管理员拦截）+ 申请撤回/成员移除/邀请作废/通知清理 + Identity 禁用与全设备令牌吊销 + 中间件对已注销账户存量 token 401 + UserDeactivationJob 冷静期满匿名化（配套迁移 AddUserDeactivation）。 |
 | v1.17.0 | 2026-09-14 | 移动端版本更新落地：① `GET /api/mobile/version/check` 版本比较升级为真 SemVer 2.0 语义（NuGet.Versioning，兼容 `v` 前缀与 `rc.N` prerelease；原 int.Parse 实现遇 prerelease 必抛恒判"无更新"，解析失败退化为字符串不等兜底）；② 系统配置新增 `Mobile.*` 五键（AppVersion/MinVersion/ForceUpdate/DownloadUrl/UpdateMessage，SeedData 播种 + EnsureConfigKeysAsync 幂等补全，无需迁移），发布新版时在 Admin 系统配置页更新 AppVersion/DownloadUrl 即对客户端生效；③ `Mobile.DownloadUrl` 语义为 APK 下载目录（以 `/` 结尾，K3s 自建静态服务），客户端按 `app-v<版本>-<ABI>.apk` 拼文件名；④ BFF（OpenFindBearings.Mobile）新增匿名代理 `GET /mobile/config`（修复原 404）与 `GET /mobile/version/check` |
 | v1.59.39 | 2026-12-08 | **预览体验计划（更新通道）**：① `GET /api/mobile/version/check` 新增 `channel`（stable 默认 / beta）；② 新增 `Mobile.AppVersion.Beta` 配置键（默认空=回落稳定版）；③ apk-sync 按 tag 分流写稳定键或 Beta 键，预发布不动稳定用户；④ BFF 透传 channel，Taro 关于页新增「加入预览体验计划」开关。端点数量不变 |
+| v1.59.40 | 2026-12-09 | **意见反馈关闭原因**：`POST /api/admin/feedbacks/{id}/status` 新增可选 `reason`；`status=Closed` 时 `reason` 必填（1–500 字），关闭原因复用回复字段写入、状态置 Closed，并站内信 `feedback_replied` 通知提交人；其余状态忽略 reason。端点数量不变 |
 
 ---
 
@@ -649,6 +650,7 @@ OpenFindBearings.Api（以下简称 API）共注册 **169** 个端点，按职�
 - `GET /api/admin/feedbacks`：`status`（Pending/Processing/Resolved/Closed）、`category`（Suggestion/Bug/ContentReport/Other）、`keyword`（内容或联系方式）、`page`、`pageSize`；返回提交人昵称与**脱敏手机号**（前 3 后 4）。
 - `POST .../reply`（body `{ "reply": "..." }`，1–500 字）：写入回复并把状态置为 `Resolved`，同时发 `feedback_replied` 站内信；已回复的反馈不能再退回 `Pending`。
 - `POST .../status`（body `{ "status": "Processing" }`）：仅分诊流转，不发通知。
+- v1.59.40：`POST .../status` 新增可选 `reason`；`status=Closed` 时 `reason` 必填（1–500 字），关闭原因复用回复字段写入、状态置 `Closed`，并站内信 `feedback_replied` 通知提交人；其余状态忽略 `reason`。
 
 ---
 
