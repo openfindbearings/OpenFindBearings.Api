@@ -5,7 +5,9 @@ using OpenFindBearings.Application;
 using OpenFindBearings.Infrastructure;
 using OpenFindBearings.Infrastructure.Persistence.Data;
 using Microsoft.EntityFrameworkCore;
+using OpenFindBearings.Domain.Enums;
 using System.Reflection;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +27,10 @@ builder.Services.Configure<Microsoft.AspNetCore.Http.Json.JsonOptions>(options =
 {
     options.SerializerOptions.Converters.Add(new UtcDateTimeConverter());
     options.SerializerOptions.Converters.Add(new NullableUtcDateTimeConverter());
+    // 改动说明（品牌等级枚举契约）：品牌接口按枚举名收发，Admin 表单提交 "DomesticStandard" 这类名称；
+    // 未注册转换器时 Minimal API 反序列化 BrandLevel 直接 400（Path: $.level）。
+    // 仅对 BrandLevel 生效，不影响其它枚举字段既有的数字序列化行为。
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<BrandLevel>());
 });
 
 // 添加认证和授权
