@@ -99,10 +99,20 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
                 .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
 
             var permissionAdded = 0;
+            var permissionDescriptionSynced = 0;
             foreach (var def in PermissionDefinitions)
             {
-                if (permissionsByName.ContainsKey(def.Name))
+                if (permissionsByName.TryGetValue(def.Name, out var existingPermission))
                 {
+                    // 改动说明（2026-12-10 台账 G35）：权限描述是系统内置只读口径（后台页面明示不可编辑），
+                    //   原先种子只插入不更新，导致术语统一（如"卡级"改"牌级"）只对新库生效，
+                    //   存量部署永远显示旧文案。这里对已存在权限同步最新描述。
+                    if (!string.Equals(existingPermission.Description, def.Description, StringComparison.Ordinal))
+                    {
+                        existingPermission.UpdateDescription(def.Description);
+                        permissionDescriptionSynced++;
+                    }
+
                     continue;
                 }
 
@@ -112,7 +122,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
                 permissionAdded++;
             }
 
-            if (permissionAdded > 0)
+            if (permissionAdded > 0 || permissionDescriptionSynced > 0)
             {
                 await context.SaveChangesAsync();
             }
