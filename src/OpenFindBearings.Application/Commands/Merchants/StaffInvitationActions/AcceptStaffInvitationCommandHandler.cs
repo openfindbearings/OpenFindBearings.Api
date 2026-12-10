@@ -63,7 +63,14 @@ namespace OpenFindBearings.Application.Commands.Merchants.StaffInvitationActions
             if (existing != null && existing.Status == MerchantMemberStatus.Active)
                 throw new InvalidOperationException("您已是该商户成员");
 
-            var role = invitation.Role ?? MerchantMember.RoleMerchantStaff;
+            // 改动说明（2026-12-10 全量测试 G41）：历史脏邀请可能存着非法角色串（此前入口未校验），
+            //   原先会一路走到 MerchantMember 构造/Rejoin 的不变量处抛 ArgumentException 变 500，
+            //   被邀人只看到"服务器内部错误"且永远无法入伙。这里改为归一化 + 明确的业务错误：
+            //   空值按缺省员工处理、可识别简写照常入伙，真非法值提示联系商户管理员重发邀请
+            var normalizedRole = MerchantMember.NormalizeRole(invitation.Role);
+            if (normalizedRole == null)
+                throw new InvalidOperationException("该邀请的角色信息已失效，请让商户管理员重新发送邀请");
+            var role = normalizedRole;
             if (existing != null)
             {
                 // 曾被移除留下 Removed 行 → 复用该行重新入伙（不建第二行，遵守唯一键）

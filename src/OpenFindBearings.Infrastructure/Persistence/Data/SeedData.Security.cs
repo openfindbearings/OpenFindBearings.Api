@@ -34,7 +34,7 @@ namespace OpenFindBearings.Infrastructure.Persistence.Data
             ("merchant.manage", "编辑商家"),
             ("merchant.verify", "认证审核商家"),
             ("merchant.detach", "解除商家归属"),
-            ("merchant.grade.manage", "调整商家卡级"),
+            ("merchant.grade.manage", "调整商家牌级"),
             ("data.restore", "恢复已删数据"),
             ("data.harddelete", "彻底删除数据"),
             ("correction.review", "审核纠错"),
