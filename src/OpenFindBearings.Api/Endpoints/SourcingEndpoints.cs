@@ -441,7 +441,7 @@ namespace OpenFindBearings.Api.Endpoints
             .RequireAuthorization()
             .WithName("SubmitSourcingDealFeedback")
             .WithSummary("提交成交回执")
-            .WithDescription("需求方确认撮合结果：谈成计入商家卡级成交，失败原因留痕供管理侧复核");
+            .WithDescription("需求方确认撮合结果：谈成计入商家牌级成交，失败原因留痕供管理侧复核");
 
             /// <summary>
             /// 取消寻货（发布人；通知全体应答商户）
@@ -1140,7 +1140,7 @@ namespace OpenFindBearings.Api.Endpoints
             })
             .WithName("AdminRevokeSourcingFeedback")
             .WithSummary("撤销/恢复回执计分（Admin）")
-            .WithDescription("翻转成交回执是否计入商家卡级并重算卡级，留痕复核说明（merchant.grade.manage）")
+            .WithDescription("翻转成交回执是否计入商家牌级并重算牌级，留痕复核说明（merchant.grade.manage）")
             .RequirePermission("merchant.grade.manage");
         }
 

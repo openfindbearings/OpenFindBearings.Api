@@ -61,6 +61,17 @@ namespace OpenFindBearings.Application.Commands.Merchants.AddStaff
                 throw new InvalidOperationException($"商家不存在: {request.MerchantId}");
             }
 
+            // 改动说明（2026-12-10 全量测试 G41）：角色在入口统一归一化并挡下非法值。
+            //   原先两条分支（已注册用户 / 未注册邀请）都把 request.Role 原样落库，
+            //   非法角色（如 "Staff"）要等到被邀人接受邀请、构造 MerchantMember 时才在领域不变量处抛
+            //   ArgumentException 变 500，且该邀请记录永远无法再被接受（脏数据卡死）。
+            //   入口归一化后，常见简写（Staff/Admin/管理员/员工）可用，其余直接 400
+            request = request with
+            {
+                Role = MerchantMember.NormalizeRole(request.Role)
+                    ?? throw new InvalidOperationException("角色无效，仅支持 MerchantAdmin 或 MerchantStaff")
+            };
+
             OidcUserInfo? oidcUser = null;
             string? foundBy = null;
 
@@ -138,6 +149,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.AddStaff
                 return AddStaffResult.InvitationSent(duplicate.Id, emailSent: false, smsSent: false);
             }
 
+            // 角色已在 Handle 入口归一化（G41），此处仅保留缺省为员工
             var targetRole = request.Role ?? MerchantMember.RoleMerchantStaff;
             var invitationCode = Guid.NewGuid().ToString("N")[..12];
             var invitation = new StaffInvitation(

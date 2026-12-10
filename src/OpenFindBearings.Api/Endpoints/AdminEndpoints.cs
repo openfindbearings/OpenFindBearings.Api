@@ -707,18 +707,18 @@ namespace OpenFindBearings.Api.Endpoints
                 HttpContext httpContext) =>
             {
                 if (!Enum.IsDefined(typeof(OpenFindBearings.Domain.Enums.MerchantGrade), request.Grade))
-                    return ApiResponseHelper.BadRequest("卡级不合法", httpContext: httpContext);
+                    return ApiResponseHelper.BadRequest("牌级不合法", httpContext: httpContext);
                 await mediator.Send(new AdjustMerchantGradeCommand
                 {
                     MerchantId = id,
                     Grade = (OpenFindBearings.Domain.Enums.MerchantGrade)request.Grade,
                     Reason = request.Reason
                 });
-                return ApiResponseHelper.Ok("卡级已调整", httpContext: httpContext);
+                return ApiResponseHelper.Ok("牌级已调整", httpContext: httpContext);
             })
             .WithName("AdminAdjustMerchantGrade")
-            .WithSummary("人工调整商家卡级（Admin）")
-            .WithDescription("管理侧人工设定卡级（留审计）；未认证商户不得授予卡级（merchant.grade.manage）")
+            .WithSummary("人工调整商家牌级（Admin）")
+            .WithDescription("管理侧人工设定牌级（留审计）；未认证商户不得授予牌级（merchant.grade.manage）")
             .RequirePermission("merchant.grade.manage");
 
             /// <summary>

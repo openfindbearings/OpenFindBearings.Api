@@ -49,7 +49,7 @@ namespace OpenFindBearings.Domain.Entities
             { "email", "邮箱" },
             { "address", "地址" },
             // 改动说明（v2.18.0 卡级重构）：商家对卡级结果的申诉入口（提交类字段，无当前值，不自动应用）
-            { "merchantGrade", "商家卡级（申诉）" }
+            { "merchantGrade", "商家牌级（申诉）" }
         };
 
         /// <summary>

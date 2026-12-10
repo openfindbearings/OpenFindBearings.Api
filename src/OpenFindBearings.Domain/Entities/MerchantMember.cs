@@ -21,6 +21,29 @@ namespace OpenFindBearings.Domain.Entities
         public const string RoleMerchantStaff = "MerchantStaff";
 
         /// <summary>
+        /// 把外部传入的角色串归一为商户域角色名；无法识别时返回 null。
+        /// 改动说明（2026-12-10 全量测试 G41）：邀请员工入口原先只给默认值不校验取值，
+        ///   非法角色（如 "Staff"）会被原样写入邀请记录，等到被邀请人接受时才在构造函数
+        ///   的不变量校验处抛 ArgumentException 变 500，且该邀请此后永远无法接受（脏数据卡死）。
+        ///   归一化放领域层供各入口复用：接受常见简写，其余一律判非法由调用方挡在写库之前。
+        /// </summary>
+        /// <param name="role">外部传入的角色名，大小写与首尾空白不敏感</param>
+        /// <returns><see cref="RoleMerchantAdmin"/> / <see cref="RoleMerchantStaff"/>，或 null 表示非法</returns>
+        public static string? NormalizeRole(string? role)
+        {
+            var value = role?.Trim();
+            if (string.IsNullOrEmpty(value))
+                return RoleMerchantStaff;
+
+            return value.ToLowerInvariant() switch
+            {
+                "merchantadmin" or "admin" or "管理员" or "商户管理员" => RoleMerchantAdmin,
+                "merchantstaff" or "staff" or "employee" or "员工" or "商户员工" => RoleMerchantStaff,
+                _ => null
+            };
+        }
+
+        /// <summary>
         /// 用户ID
         /// </summary>
         public Guid UserId { get; private set; }
