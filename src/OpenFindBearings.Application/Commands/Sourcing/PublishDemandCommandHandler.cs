@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using OpenFindBearings.Application.Exceptions;
 using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Aggregates;
 using OpenFindBearings.Domain.Entities;
@@ -66,6 +67,8 @@ namespace OpenFindBearings.Application.Commands.Sourcing
         private readonly IMerchantBearingRepository _merchantBearingRepository;
         // 改动说明（v2.21.0 型号线索）：发布未收录型号时累积线索，供管理员判断是否建档
         private readonly IBearingLeadRepository _bearingLeadRepository;
+        // 改动说明（2026-12-12 主业务门控）：个人名义发布要求账号已绑定手机号，需读业务用户资料
+        private readonly IUserRepository _userRepository;
         private readonly ILogger<PublishDemandCommandHandler> _logger;
 
         /// <summary>
@@ -90,6 +93,7 @@ namespace OpenFindBearings.Application.Commands.Sourcing
             IBearingRepository bearingRepository,
             IMerchantBearingRepository merchantBearingRepository,
             IBearingLeadRepository bearingLeadRepository,
+            IUserRepository userRepository,
             ILogger<PublishDemandCommandHandler> logger)
         {
             _demandRepository = demandRepository;
@@ -104,6 +108,7 @@ namespace OpenFindBearings.Application.Commands.Sourcing
             _bearingRepository = bearingRepository;
             _merchantBearingRepository = merchantBearingRepository;
             _bearingLeadRepository = bearingLeadRepository;
+            _userRepository = userRepository;
             _logger = logger;
         }
 
@@ -114,6 +119,17 @@ namespace OpenFindBearings.Application.Commands.Sourcing
                 throw new InvalidOperationException("请填写寻货型号");
             if (request.PartNumber.Trim().Length > 100)
                 throw new InvalidOperationException("型号过长（限 100 字）");
+
+            // 改动说明（2026-12-12 主业务门控）：个人名义发布要求账号已绑定手机号——
+            //   商家需要能电话联系发布人；商户名义发布走商户资质与登记电话，不受个人手机号限制
+            if (!request.MerchantId.HasValue)
+            {
+                var publisherUser = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
+                if (publisherUser == null)
+                    throw new InvalidOperationException("发布人账号不存在");
+                if (string.IsNullOrWhiteSpace(publisherUser.Mobile))
+                    throw new PhoneRequiredException("发布寻货需要先绑定手机号，方便商家联系你");
+            }
 
             // 改动说明（v1.57.3 自交易封堵）：发布人在职的全部商户都要排除，而不只是本次名义发布的商户——
             //   否则"个人名义发布"与"一人多商户"两种情形下，自家店铺会被匹配、被通知、可被邀请，形成自导自演闭环

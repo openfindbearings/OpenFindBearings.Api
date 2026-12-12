@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using OpenFindBearings.Application.Exceptions;
 using OpenFindBearings.Application.Services;
 using OpenFindBearings.Application.Services.ContentModeration;
 using OpenFindBearings.Domain.Entities;
@@ -24,6 +25,8 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
         private readonly ReviewSettings _settings;
         private readonly IMerchantMemberRepository _memberRepository;
         private readonly INotificationService _notificationService;
+        // 改动说明（2026-12-12 主业务门控）：评价要求账号已绑定手机号，需读业务用户资料
+        private readonly IUserRepository _userRepository;
         private readonly ILogger<SubmitReviewCommandHandler> _logger;
 
         /// <summary>注入所需仓储、审核器与参数读取器</summary>
@@ -36,6 +39,7 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             ReviewSettings settings,
             IMerchantMemberRepository memberRepository,
             INotificationService notificationService,
+            IUserRepository userRepository,
             ILogger<SubmitReviewCommandHandler> logger)
         {
             _demandRepository = demandRepository;
@@ -46,6 +50,7 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             _settings = settings;
             _memberRepository = memberRepository;
             _notificationService = notificationService;
+            _userRepository = userRepository;
             _logger = logger;
         }
 
@@ -56,6 +61,14 @@ namespace OpenFindBearings.Application.Commands.Reviews.SubmitReview
             if (!options.Enabled)
             {
                 throw new InvalidOperationException("评价功能暂未开放");
+            }
+
+            // 改动说明（2026-12-12 主业务门控）：评价属于主业务，要求账号已绑定手机号，
+            //   保证每条评价都能追溯到真实可联系的账号
+            var reviewerUser = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
+            if (reviewerUser != null && string.IsNullOrWhiteSpace(reviewerUser.Mobile))
+            {
+                throw new PhoneRequiredException("提交评价需要先绑定手机号");
             }
 
             // 改动说明（v1.0.1）：L1 高危词累计达阈值时暂停评价能力；

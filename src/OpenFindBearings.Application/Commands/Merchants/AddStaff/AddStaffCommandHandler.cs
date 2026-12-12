@@ -117,6 +117,12 @@ namespace OpenFindBearings.Application.Commands.Merchants.AddStaff
                     registrationSource: RegistrationSource.Admin,
                     registerIp: null,
                     nickname: nickname);
+                // 改动说明（2026-12-12 账号一致性）：建业务用户时同步认证中心手机号，
+                //   避免成员资料与主业务门控读到的 Mobile 为空（中间件下次请求也会补，这里先落）
+                if (!string.IsNullOrWhiteSpace(oidcUser.PhoneNumber))
+                {
+                    user.SyncMobile(oidcUser.PhoneNumber);
+                }
                 await _userRepository.AddAsync(user, cancellationToken);
             }
 

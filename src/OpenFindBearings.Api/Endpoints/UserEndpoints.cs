@@ -23,6 +23,7 @@ using OpenFindBearings.Application.Commands.Users.UpdateUserProfile;
 using OpenFindBearings.Application.Commands.Users.SetDefaultMerchant;
 using OpenFindBearings.Application.Commands.Users.SetMyGridKeys;
 using OpenFindBearings.Application.Commands.Users.DeactivateUser;
+using OpenFindBearings.Application.Commands.Users.MergeUserAccounts;
 using OpenFindBearings.Application.Queries.Corrections.GetCorrectableFields;
 using OpenFindBearings.Application.Queries.Corrections.Queries;
 using OpenFindBearings.Application.Queries.Favorites.CheckBearingFavorite;
@@ -1144,6 +1145,29 @@ namespace OpenFindBearings.Api.Endpoints
             .WithName("GetMyPermissions")
             .WithSummary("当前用户角色与权限")
             .WithDescription("返回当前用户平台角色名与权限点清单，供 Admin 后台登录门禁与菜单渲染");
+
+            /// <summary>
+            /// 合并第三方空号到当前账号（2026-12-12 账号合并）。
+            /// 由 BFF 在 bind-social 返回 mergedAuthUserId 后调用；
+            /// 只允许合并无手机号的历史账号，重复调用幂等。
+            /// </summary>
+            group.MapPost("/merge-account", async (
+                MergeAccountRequest request,
+                [FromServices] ICurrentUserService currentUser,
+                [FromServices] IMediator mediator,
+                HttpContext httpContext) =>
+            {
+                if (!currentUser.UserId.HasValue)
+                    return ApiResponseHelper.Unauthorized(httpContext: httpContext);
+
+                var moved = await mediator.Send(new MergeUserAccountsCommand(
+                    currentUser.UserId.Value, request.FromAuthUserId ?? string.Empty));
+
+                return ApiResponseHelper.Ok(new { moved }, httpContext: httpContext);
+            })
+            .WithName("MergeUserAccount")
+            .WithSummary("合并第三方空号到当前账号")
+            .WithDescription("迁移收藏、关注、浏览历史、通知与偏好；只允许合并未绑定手机号的历史账号");
             #endregion
         }
     }
@@ -1165,4 +1189,7 @@ public record PrivacyConsentRequest(string? PolicyVersion);
 
 /// <summary>应用偏好请求体（首页模式与推送订阅，只更新传入字段）</summary>
 public record AppPreferencesRequest(string? HomeMode, bool? PushEnabled);
+
+/// <summary>合并账号请求体（2026-12-12）：来源为空号的认证中心 sub</summary>
+public record MergeAccountRequest(string? FromAuthUserId);
 }

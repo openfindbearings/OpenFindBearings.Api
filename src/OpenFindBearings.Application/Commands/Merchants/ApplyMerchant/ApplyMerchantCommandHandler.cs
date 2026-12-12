@@ -24,6 +24,8 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
         private readonly IMerchantBearingRepository _merchantBearingRepository;
         private readonly IStaffInvitationRepository _invitationRepository;
         private readonly INotificationService _notificationService;
+        // 改动说明（2026-12-12 主业务门控）：入驻属主业务，要求申请人账号已绑定手机号
+        private readonly IUserRepository _userRepository;
         private readonly ILogger<ApplyMerchantCommandHandler> _logger;
 
         public ApplyMerchantCommandHandler(
@@ -33,6 +35,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
             IMerchantBearingRepository merchantBearingRepository,
             IStaffInvitationRepository invitationRepository,
             INotificationService notificationService,
+            IUserRepository userRepository,
             ILogger<ApplyMerchantCommandHandler> logger)
         {
             _merchantRepository = merchantRepository;
@@ -41,6 +44,7 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
             _merchantBearingRepository = merchantBearingRepository;
             _invitationRepository = invitationRepository;
             _notificationService = notificationService;
+            _userRepository = userRepository;
             _logger = logger;
         }
 
@@ -52,6 +56,14 @@ namespace OpenFindBearings.Application.Commands.Merchants.ApplyMerchant
             if (request.ApplicantUserId == Guid.Empty)
             {
                 throw new InvalidOperationException("请先登录后再申请入驻");
+            }
+
+            // 改动说明（2026-12-12 主业务门控）：入驻需要人工审核、后续签约对账，
+            //   账号必须真实可联系；未绑定手机号的账号（如微信静默建的空号）先引导绑定
+            var applicantUser = await _userRepository.GetByIdAsync(request.ApplicantUserId, cancellationToken);
+            if (applicantUser != null && string.IsNullOrWhiteSpace(applicantUser.Mobile))
+            {
+                throw new PhoneRequiredException("申请入驻需要先绑定手机号");
             }
 
             // 改动说明：企业名称（营业执照全称）升级为必填（self/claim 统一入口校验）——
