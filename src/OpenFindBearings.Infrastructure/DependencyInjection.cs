@@ -62,6 +62,9 @@ namespace OpenFindBearings.Infrastructure
             services.AddScoped<IUserBearingHistoryRepository, UserBearingHistoryRepository>();
             services.AddScoped<IUserMerchantHistoryRepository, UserMerchantHistoryRepository>();
 
+            // 改动说明（2026-12-12 账号合并）：第三方空号个人数据迁移到手机号账号
+            services.AddScoped<IUserAccountMergeService, UserAccountMergeService>();
+
             // 权限相关仓储
             services.AddScoped<IRoleRepository, RoleRepository>();
             services.AddScoped<IPermissionRepository, PermissionRepository>();

@@ -77,6 +77,16 @@ namespace OpenFindBearings.Api.Middleware
                     problemDetails.Detail = invalidOperation.Message;
                     break;
 
+                // 改动说明（2026-12-12 主业务门控）：主业务要求账号绑定手机号时抛出，
+                // 返回 400 + code=PHONE_REQUIRED，前端据此弹出绑定手机号引导
+                case PhoneRequiredException phoneRequired:
+                    response.StatusCode = StatusCodes.Status400BadRequest;
+                    problemDetails.Title = "需要绑定手机号";
+                    problemDetails.Status = StatusCodes.Status400BadRequest;
+                    problemDetails.Detail = phoneRequired.Message;
+                    problemDetails.Extensions["code"] = PhoneRequiredException.ErrorCode;
+                    break;
+
                 // 改动说明（2026-11-29 修复）：业务用 UnauthorizedAccessException 表达「越权」，
                 // 原先一律回 401「请先登录」，已登录用户被误导且前端无法跳转；越权应为 403 并透出原因
                 case UnauthorizedAccessException unauthorized:

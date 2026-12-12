@@ -1,5 +1,6 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
+using OpenFindBearings.Application.Exceptions;
 using OpenFindBearings.Application.Services;
 using OpenFindBearings.Domain.Entities;
 using OpenFindBearings.Domain.Enums;
@@ -42,6 +43,14 @@ namespace OpenFindBearings.Application.Commands.Merchants.StaffInvitationActions
         /// <inheritdoc/>
         public async Task<bool> Handle(AcceptStaffInvitationCommand request, CancellationToken cancellationToken)
         {
+            // 改动说明（2026-12-12 主业务门控）：接受员工邀请意味着进入商户主业务，
+            //   要求账号已绑定手机号；邀请发送环节不拦，只拦接受，前端据此弹绑定流程后续接
+            var acceptingUser = await _userRepository.GetByIdAsync(request.UserId, cancellationToken);
+            if (acceptingUser != null && string.IsNullOrWhiteSpace(acceptingUser.Mobile))
+            {
+                throw new PhoneRequiredException("接受员工邀请需要先绑定手机号");
+            }
+
             var invitation = await _invitationRepository.GetByIdAsync(request.InvitationId, cancellationToken)
                 ?? throw new KeyNotFoundException("邀请不存在");
 
